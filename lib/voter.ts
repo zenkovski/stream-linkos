@@ -11,7 +11,8 @@ const votes = limiter(60, 60_000);
 
 // The number is signed. Without that, a script could invent a new voter for each vote.
 const g = globalThis as unknown as { voterKey?: string };
-const secret = () => (process.env.ADMIN_PASSWORD || process.env.KICK_CLIENT_SECRET ? `${process.env.KICK_CLIENT_SECRET}:${process.env.ADMIN_PASSWORD}` : (g.voterKey ??= randomBytes(32).toString("hex")));
+// Every visitor gets a signature, so the password of the admin alone must not be the key. Without Kick keys, a random key until the next start.
+const secret = () => (process.env.KICK_CLIENT_SECRET ? `${process.env.KICK_CLIENT_SECRET}:${process.env.ADMIN_PASSWORD}` : (g.voterKey ??= randomBytes(32).toString("hex")));
 const sign = (id: string) => createHmac("sha256", secret()).update(`voter:${id}`).digest("base64url");
 export const makeVoterCookie = (id: string) => `${id}.${sign(id)}`;
 export function parseVoterCookie(value: string | undefined): string | undefined {

@@ -37,8 +37,8 @@ async function tiktokText(url: string): Promise<string | undefined> {
   const { res } = await safeFetch(url.replace("www.tiktok.com", "www.tnktok.com"));
   if (!res.ok) return;
   const html = (await readLimited(res, 200_000)).toString("utf8");
-  const text = html.match(/<meta\b[^>]*property="og:description"[^>]*content="([^"]*)"/i)?.[1];
-  return text && /og:video|og:image/.test(html) ? decode(text).trim() : undefined; // an error page has no media
+  const text = readMeta(html)["og:description"];
+  return text && /og:video|og:image/.test(html) ? text : undefined; // an error page has no media
 }
 
 async function tweet(url: string): Promise<Preview> {
@@ -67,14 +67,40 @@ const decode = (s: string) =>
     return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : all;
   });
 
-export function parseOg(html: string, base: string): Preview {
-  const meta: Record<string, string> = {};
-  for (const [tag] of html.matchAll(/<meta\b[^>]*>/gi)) {
+// Strangers choose the page, and one slow page would stop the whole server.
+// So we read the text once from start to end. Do not use a pattern like /<meta[^>]*>/ here: it starts again at each "<meta".
+function* tagsOf(html: string, start: RegExp): Generator<{ tag: string; end: number }> {
+  const re = new RegExp(start.source, "gi");
+  while (re.exec(html)) {
+    const from = re.lastIndex;
+    const end = html.indexOf(">", from);
+    if (end < 0) return; // no tag ends after this place
+    yield { tag: html.slice(from, end), end: end + 1 };
+    re.lastIndex = end + 1;
+  }
+}
+
+function readMeta(html: string): Record<string, string> {
+  const meta: Record<string, string> = Object.create(null); // the page chooses the keys
+  for (const { tag } of tagsOf(html, /<meta\b/)) {
     const key = tag.match(/\b(?:property|name)\s*=\s*["']?([\w:.-]+)/i)?.[1]?.toLowerCase();
     const c = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
     if (key && c) meta[key] ??= decode(c[1] ?? c[2]).trim();
   }
-  const title = meta["og:title"] || meta["twitter:title"] || decode(html.match(/<title[^>]*>([^<]*)/i)?.[1] ?? "").trim();
+  return meta;
+}
+
+function readTitle(html: string): string {
+  for (const { end } of tagsOf(html, /<title\b/)) {
+    const close = html.indexOf("<", end);
+    return decode(html.slice(end, close < 0 ? undefined : close)).trim();
+  }
+  return "";
+}
+
+export function parseOg(html: string, base: string): Preview {
+  const meta = readMeta(html);
+  const title = meta["og:title"] || meta["twitter:title"] || readTitle(html);
   const img = meta["og:image"] || meta["twitter:image"];
   let image: string | undefined;
   try {

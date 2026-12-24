@@ -36,3 +36,19 @@ export function dailyVisitor(slug: string, place: string): { day: string; isNew:
   if (isNew) daily.seen.add(id);
   return { day, isNew };
 }
+
+/** The body as text, or null when it is bigger than `max` bytes. */
+export async function readText(req: Request, max: number): Promise<string | null> {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  const reader = req.body?.getReader();
+  for (let r = await reader?.read(); r && !r.done; r = await reader!.read()) {
+    size += r.value.length;
+    if (size > max) {
+      void reader!.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(r.value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
