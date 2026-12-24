@@ -1,0 +1,18 @@
+services:
+  linkdrop:
+    build: .
+    restart: unless-stopped
+    # Keeps the app small, so it cannot slow down the server.
+    mem_limit: 512m
+    cpus: 0.5
+    env_file: .env
+    environment:
+      DATABASE_URL: "file:/app/data/linkdrop.db"
+    ports:
+      # Only this computer. For the internet, put a tunnel or proxy in front and set ADMIN_PASSWORD.
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - linkdrop-data:/app/data
+
+volumes:
+  linkdrop-data:

@@ -1,0 +1,29 @@
+export type Card = {
+  id: string;
+  number: number;
+  url: string;
+  platform: string;
+  title: string | null;
+  author: string | null;
+  /** What a common web page is about. */
+  description: string | null;
+  thumbUrl: string | null;
+  preview: "loading" | "ok" | "failed";
+  likes: number;
+  dislikes: number;
+  seenByStreamer: boolean;
+  hidden: boolean;
+  sentCount: number;
+  senders: { username: string; count: number }[];
+  firstSeenAt: string;
+  lastSeenAt: string;
+};
+
+/** Own likes and dislikes of one visitor: link id -> 1 or -1. */
+export type MyVotes = Record<string, number>;
+export type FeedData = { cards: Card[]; mine: MyVotes };
+
+/** live = the stream is on, so links and messages are collected. */
+export type ChatStatus = { connected: boolean; live: boolean; perMinute: number };
+
+export const DEMO_SLUG = "_ukazka";

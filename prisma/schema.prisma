@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Channel {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  broadcasterId Int?     @unique // Kick user ID. null = not linked to Kick yet
+  avatarUrl     String?
+  active        Boolean  @default(false)
+  settings      Json? // null = defaults
+  liveSince     DateTime? // null = the stream is off, chat is ignored
+  endedAt       DateTime? // end of the last stream, names go soon after it
+  links         Link[]
+  messages      Message[]
+  boarVotes     BoarVote[]
+  optOuts       OptOut[]
+  createdAt     DateTime @default(now())
+}
+
+model Link {
+  id          String       @id @default(cuid())
+  channelId   String
+  channel     Channel      @relation(fields: [channelId], references: [id])
+  number      Int // stable card number, used by "!up 3" in chat
+  url         String
+  urlHash     String
+  platform    String // tiktok | youtube | x | instagram | other
+  title       String?
+  author      String?
+  thumbUrl    String?
+  previewJson Json? // null = preview not tried yet
+  status      String       @default("active") // active | saved | hidden | reported | archived | failed
+  firstSeenAt DateTime     @default(now())
+  lastSeenAt  DateTime     @default(now())
+  seenByStreamerAt DateTime? // set only by the streamer's own browser
+  submissions Submission[]
+  votes       LinkVote[]
+
+  @@unique([channelId, urlHash])
+  @@unique([channelId, number])
+  @@index([channelId, status, lastSeenAt])
+}
+
+// Like (1) or dislike (-1) from the web. The voter is only a random cookie number.
+model LinkVote {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id])
+  voterKey  String // "web:<cookie id>"
+  value     Int
+  createdAt DateTime @default(now())
+
+  @@unique([linkId, voterKey])
+}
+
+model Submission {
+  id        String   @id @default(cuid())
+  linkId    String
+  link      Link     @relation(fields: [linkId], references: [id])
+  username  String
+  createdAt DateTime @default(now())
+
+  @@index([linkId])
+}
+
+// One chat message, without its text. Deleted after 24 hours.
+model Message {
+  id        String   @id @default(cuid())
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id])
+  userKey   String // lower-case username
+  username  String
+  textHash  String // finds repeated messages, cannot be read back
+  emotes    Int
+  createdAt DateTime @default(now())
+
+  @@index([channelId, createdAt])
+  @@index([channelId, userKey, createdAt])
+}
+
+// "Biggest boar" vote. Each voter has one vote per channel and can move it.
+model BoarVote {
+  id        String   @id @default(cuid())
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id])
+  voterKey  String // "kick:<name>" or "web:<cookie id>"
+  userKey   String
+  createdAt DateTime @default(now())
+
+  @@unique([channelId, voterKey])
+}
+
+// People who asked us not to track them ("!nesleduj" in chat).
+model OptOut {
+  id        String   @id @default(cuid())
+  channelId String
+  channel   Channel  @relation(fields: [channelId], references: [id])
+  userKey   String
+  createdAt DateTime @default(now())
+
+  @@unique([channelId, userKey])
+}
+
+// A visitor asked us to add this streamer. The admin says yes or no.
+model ChannelRequest {
+  slug      String   @id
+  createdAt DateTime @default(now())
+}

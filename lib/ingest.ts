@@ -1,0 +1,245 @@
+// Runs inside the Next.js server process: chat -> links -> database -> live updates.
+import { EventEmitter } from "node:events";
+import { Prisma, type Channel } from "@prisma/client";
+import { cleanOldData, forgetPerson, handleBoarCommand, isOptedOut, recordMessage, toUserKey } from "./boars";
+import { getCard } from "./cards";
+import { db } from "./db";
+import { fetchChannel, fetchLiveSince, hasKeys, subscribeChat, unsubscribeChat, type ChatMessage, type StreamStatus } from "./kick";
+import { domainMatches, extractUrls, isShortLink, normalizeUrl, type Platform } from "./links";
+import { fetchPreview, saveThumb } from "./preview";
+import { safeFetch } from "./safe-fetch";
+import type { ChatStatus } from "./types";
+
+type State = {
+  events: EventEmitter;
+  channels: Map<string, { connected: boolean; live: boolean; toldAt: number; messageTimes: number[] }>;
+  seenMessages: Set<string>;
+  writes: Promise<unknown>;
+  previewsRunning: number;
+  previewQueue: (() => Promise<void>)[];
+};
+
+// Next.js can load this file more than once. The state must exist only once.
+const g = globalThis as unknown as { linkdrop?: State };
+const state: State = (g.linkdrop ??= {
+  events: new EventEmitter().setMaxListeners(0),
+  channels: new Map(),
+  seenMessages: new Set(),
+  writes: Promise.resolve(),
+  previewsRunning: 0,
+  previewQueue: [],
+});
+
+export const events = state.events; // "card:<slug>" and "status:<slug>"
+
+function live(slug: string) {
+  let c = state.channels.get(slug);
+  if (!c) state.channels.set(slug, (c = { connected: false, live: false, toldAt: 0, messageTimes: [] }));
+  return c;
+}
+
+export function getStatus(slug: string): ChatStatus {
+  const c = state.channels.get(slug); // do not create one: anybody can ask for any name
+  if (!c) return { connected: false, live: false, perMinute: 0 };
+  const since = Date.now() - 60_000;
+  c.messageTimes = c.messageTimes.filter((t) => t > since);
+  return { connected: c.connected, live: c.live, perMinute: c.messageTimes.length };
+}
+
+function setConnected(slug: string, connected: boolean) {
+  live(slug).connected = connected;
+  events.emit(`status:${slug}`);
+}
+
+/** Collecting runs only from the start to the end of a stream. */
+async function setLive(channel: Channel, liveSince: Date | null) {
+  if (liveSince?.getTime() !== channel.liveSince?.getTime())
+    await db.channel.update({ where: { id: channel.id }, data: liveSince ? { liveSince, endedAt: null } : { liveSince: null, endedAt: new Date() } });
+  live(channel.slug).live = !!liveSince;
+  events.emit(`status:${channel.slug}`);
+}
+
+/** Kick told us that a stream started or ended. */
+export async function receiveStream(s: StreamStatus) {
+  const channel = await db.channel.findUnique({ where: { broadcasterId: s.broadcasterId } });
+  if (!channel?.active) return;
+  live(channel.slug).toldAt = Date.now();
+  await setLive(channel, s.liveSince);
+}
+
+/** Asks Kick, in case an event got lost. The channel list can be a bit late, so a fresh event wins. */
+async function checkLive() {
+  for (const c of await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } })) {
+    const liveSince = await fetchLiveSince(c.slug).catch((e) => console.error("[live]", c.slug, String(e)));
+    if (liveSince === undefined || live(c.slug).toldAt > Date.now() - 180_000) continue;
+    await setLive((await db.channel.findUnique({ where: { id: c.id } })) ?? c, liveSince);
+  }
+}
+
+/** Adds the channel. With Kick keys it also starts to receive its chat. Other channels keep running. */
+export async function addChannel(slug: string): Promise<Channel | null> {
+  if (!hasKeys()) {
+    await db.channelRequest.deleteMany({ where: { slug } });
+    return db.channel.upsert({ where: { slug }, create: { slug }, update: {} });
+  }
+  const info = await fetchChannel(slug);
+  if (!info) return null;
+  const data = { broadcasterId: info.broadcasterId, active: true };
+  const channel = await db.channel.upsert({ where: { slug: info.slug }, create: { slug: info.slug, ...data }, update: data });
+  await db.channelRequest.deleteMany({ where: { slug: { in: [slug, info.slug] } } });
+  const avatarUrl = info.avatar ? await saveThumb(channel.id, info.avatar) : null;
+  if (avatarUrl) await db.channel.update({ where: { id: channel.id }, data: { avatarUrl } });
+  await subscribeChat(info.broadcasterId);
+  setConnected(channel.slug, true);
+  await checkLive();
+  return channel;
+}
+
+export async function pauseChannel(channel: Channel) {
+  if (channel.broadcasterId && hasKeys()) await unsubscribeChat(channel.broadcasterId);
+  await db.channel.update({ where: { id: channel.id }, data: { active: false } });
+  setConnected(channel.slug, false);
+}
+
+// Chat bots, lower case. Their links and messages do not count.
+const BOTS = new Set(["botrix"]);
+
+/** Handles one checked webhook call. Kick can send the same message twice. */
+export async function receiveChat(messageId: string, m: ChatMessage) {
+  if (state.seenMessages.has(messageId)) return;
+  state.seenMessages.add(messageId);
+  if (state.seenMessages.size > 5000) state.seenMessages.delete(state.seenMessages.values().next().value!);
+
+  const channel = await db.channel.findUnique({ where: { broadcasterId: m.broadcasterId } });
+  if (!channel?.active) return;
+  const c = live(channel.slug);
+  if (!c.connected) setConnected(channel.slug, true);
+  if (BOTS.has(toUserKey(m.username))) return;
+
+  if (/^!nesleduj\s*$/i.test(m.content)) return forgetPerson(channel.id, m.username, true);
+  if (/^!sleduj\s*$/i.test(m.content)) {
+    await db.optOut.deleteMany({ where: { channelId: channel.id, userKey: toUserKey(m.username) } });
+    return;
+  }
+  if (!channel.liveSince) return; // the stream is off
+  c.messageTimes.push(Date.now());
+  if (await isOptedOut(channel.id, m.username)) return;
+  await recordMessage(channel.id, m.username, m.content);
+  await handleBoarCommand(channel.id, m.username, m.content);
+  await ingest(channel, m.username, m.content);
+}
+
+/** Called once at server start. */
+export async function resume() {
+  const clean = () => void cleanOldData().catch((e) => console.error("[clean]", e));
+  clean();
+  setInterval(clean, 600_000);
+
+  // Finish previews that a restart interrupted.
+  const pending = await db.link.findMany({
+    where: { previewJson: { equals: Prisma.AnyNull } },
+    include: { channel: true },
+  });
+  for (const l of pending) queuePreview(l.id, l.platform as Platform, l.url, l.channel.slug);
+
+  // Kick drops a subscription when the webhook fails for a day, so check all channels again.
+  if (!hasKeys()) return;
+  const check = async () => {
+    for (const c of await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } }))
+      await subscribeChat(c.broadcasterId!).then(
+        () => setConnected(c.slug, true),
+        (e) => {
+          console.error("[kick]", c.slug, e);
+          setConnected(c.slug, false);
+        },
+      );
+  };
+  for (const c of await db.channel.findMany({ where: { active: true } })) live(c.slug).live = !!c.liveSince;
+  void check().catch((e) => console.error("[kick]", e));
+  const liveCheck = () => void checkLive().catch((e) => console.error("[live]", String(e)));
+  liveCheck();
+  setInterval(liveCheck, 120_000);
+  setInterval(() => void check().catch((e) => console.error("[kick]", e)), 900_000);
+}
+
+async function resolveShort(url: string): Promise<string> {
+  if (!isShortLink(url)) return url;
+  try {
+    const r = await safeFetch(url);
+    await r.res.body?.cancel();
+    return r.url;
+  } catch {
+    return url;
+  }
+}
+
+export async function ingest(channel: Channel, username: string, text: string): Promise<number> {
+  const blocked = (channel.settings as { blockedDomains?: string[] })?.blockedDomains ?? ["kick.com"];
+  const seen = new Set<string>();
+  for (const raw of extractUrls(text)) {
+    const link = normalizeUrl(await resolveShort(raw));
+    if (!link || seen.has(link.hash) || domainMatches(link.host, blocked)) continue;
+    seen.add(link.hash);
+
+    // One write at a time, so card numbers stay unique and in order.
+    const write = state.writes.then(async () => {
+      const where = { channelId_urlHash: { channelId: channel.id, urlHash: link.hash } };
+      const submission = { create: { username } };
+      if (await db.link.findUnique({ where, select: { id: true } })) {
+        const { id } = await db.link.update({ where, data: { lastSeenAt: new Date(), submissions: submission } });
+        return { id, isNew: false };
+      }
+      const last = await db.link.aggregate({ where: { channelId: channel.id }, _max: { number: true } });
+      const { id } = await db.link.create({
+        data: {
+          channelId: channel.id,
+          number: (last._max.number ?? 0) + 1,
+          url: link.url,
+          urlHash: link.hash,
+          platform: link.platform,
+          submissions: submission,
+        },
+      });
+      return { id, isNew: true };
+    });
+    state.writes = write.catch(() => {});
+    const { id, isNew } = await write;
+    events.emit(`card:${channel.slug}`, await getCard(id));
+    if (isNew) queuePreview(id, link.platform, link.url, channel.slug);
+  }
+  return seen.size;
+}
+
+function queuePreview(id: string, platform: Platform, url: string, slug: string) {
+  state.previewQueue.push(async () => {
+    let data;
+    try {
+      const p = await fetchPreview(platform, url);
+      data = {
+        title: p.title ?? null,
+        ...(p.isImage && { platform: "image" }),
+        author: p.author ?? null,
+        thumbUrl: p.image ? await saveThumb(id, p.image) : null,
+        previewJson: JSON.parse(JSON.stringify(p)),
+      };
+    } catch (e) {
+      data = { previewJson: { failed: true, error: String(e).slice(0, 200) } };
+    }
+    await db.link.update({ where: { id }, data });
+    events.emit(`card:${slug}`, await getCard(id));
+  });
+  pumpPreviews();
+}
+
+function pumpPreviews() {
+  while (state.previewsRunning < 5 && state.previewQueue.length) {
+    state.previewsRunning++;
+    state.previewQueue
+      .shift()!()
+      .catch((e) => console.error("[preview]", e))
+      .finally(() => {
+        state.previewsRunning--;
+        pumpPreviews();
+      });
+  }
+}

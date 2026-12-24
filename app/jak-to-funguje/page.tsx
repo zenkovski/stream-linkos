@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { Backdrop } from "@/components/backdrop";
+import { Lava } from "@/components/lava";
+import { Hub } from "@/components/hub";
+import { hasKeys } from "@/lib/kick";
+
+export const metadata: Metadata = { title: "Jak to funguje | Stream Linkos" };
+export const dynamic = "force-dynamic";
+
+const STEPS = [
+  ["Divák napíše do chatu", "Sbíráme jen během streamu, od začátku do konce."],
+  ["Kick nám zprávu pošle", "Hned a s podpisem, že je opravdu od něj."],
+  ["Najdeme odkaz", "Stejné video poslané jinak poznáme jako jedno."],
+  ["Spočítáme zprávu", "Počet, opakování a emoji. Text zahodíme."],
+  ["Uvidíš výsledek", "Karta a žebříček se změní samy."],
+];
+
+export default function HowItWorks() {
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6">
+      <Backdrop />
+      <Lava />
+      <h1 className="max-w-4xl text-5xl leading-none font-extrabold tracking-tight text-balance sm:text-7xl">
+        Z chatu na <span className="text-primary">obrazovku</span>
+      </h1>
+      {!hasKeys() && (
+        <p className="mt-8 max-w-2xl rounded-xl border border-primary bg-card p-4">
+          Živý chat ještě není zapojený. Odkazy zatím přidává správce ručně.
+        </p>
+      )}
+      <ol className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        {STEPS.map(([name, text], i) => (
+          <li key={name} className="rounded-2xl border bg-card p-5">
+            <span className="font-heading text-4xl font-extrabold text-primary tabular-nums">{i + 1}</span>
+            <h2 className="mt-4 text-lg leading-tight font-bold">{name}</h2>
+            <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+          </li>
+        ))}
+      </ol>
+      <h2 className="mt-24 mb-8 text-4xl font-extrabold tracking-tight sm:text-5xl">
+        Z čeho je to <span className="text-primary">postavené</span>
+      </h2>
+      <Hub />
+    </main>
+  );
+}

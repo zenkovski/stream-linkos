@@ -1,0 +1,212 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-onest);
+  --font-heading: var(--font-bricolage);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root,
+[data-theme="smaragd"] {
+  color-scheme: dark;
+  --background: #040a0b;
+  --foreground: #e6f1ec;
+  --card: #0c191b;
+  --secondary: #102124;
+  --muted: #102124;
+  --muted-foreground: #8fa69f;
+  --border: #21393d;
+  --input: #21393d;
+  --primary: #cdff9b;
+  --primary-foreground: #142a05;
+  --wire: #35595d;
+  --destructive: #f6a77f;
+}
+
+[data-theme="kick"] {
+  color-scheme: dark;
+  --background: #0b0e0f;
+  --foreground: #fafafa;
+  --card: #14191b;
+  --secondary: #23292c;
+  --muted: #1d2326;
+  --muted-foreground: #a3adb2;
+  --border: #2a3134;
+  --input: #343c40;
+  --primary: #53fc18;
+  --primary-foreground: #0b0e0f;
+  --wire: #3b464b;
+  --destructive: #ff7b72;
+}
+
+[data-theme="tmava"] {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #fafafa;
+  --card: #121212;
+  --secondary: #1f1f1f;
+  --muted: #1a1a1a;
+  --muted-foreground: #9a9a9a;
+  --border: #2b2b2b;
+  --input: #333333;
+  --primary: #fafafa;
+  --primary-foreground: #0a0a0a;
+  --wire: #4a4a4a;
+  --destructive: #ff7b72;
+}
+
+[data-theme="bila"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --secondary: #f0f0f0;
+  --muted: #f5f5f5;
+  --muted-foreground: #666666;
+  --border: #d9d9d9;
+  --input: #cccccc;
+  --primary: #0a0a0a;
+  --primary-foreground: #ffffff;
+  --wire: #b0b0b0;
+  --destructive: #c62828;
+}
+
+:root {
+  --radius: 0.75rem;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --ring: var(--primary);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
+
+@layer base {
+  h1,
+  h2 {
+    @apply font-heading;
+  }
+}
+
+.wire {
+  fill: none;
+  stroke: var(--wire);
+  stroke-width: 1.3;
+  stroke-dasharray: 4 6;
+  vector-effect: non-scaling-stroke;
+}
+.wire-on {
+  stroke: var(--primary);
+  stroke-width: 2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wire-on {
+    animation: wire 0.8s linear infinite;
+  }
+}
+@keyframes wire {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+
+/* Shaders: dimmed so white text stays readable on it, faded out under the menu and at the bottom. */
+.lava {
+  overflow: hidden;
+  opacity: 0.62;
+  mask-image: linear-gradient(to bottom, transparent 8%, #000 30%, #000 78%, transparent);
+}
+/* These two also reach the headline, so they are weaker behind the text on the left. */
+:is([data-effect="dvelavy"], [data-effect="vlny"]) .lava {
+  mask-image: linear-gradient(to bottom, transparent 8%, #000 30%, #000 78%, transparent), linear-gradient(to right, rgb(0 0 0 / 28%) 35%, #000 68%);
+  mask-composite: intersect;
+}
+[data-theme="kick"] .lava {
+  opacity: 0.5;
+}
+[data-theme="bila"] .lava {
+  opacity: 0.8;
+}
+
+/* Glass: a see-through body, light on the upper edge, shade on the lower one. Blur only here, on one small bar: on many cards it is slow. */
+.glass {
+  --shine: 255 255 255;
+  background: linear-gradient(165deg, rgb(var(--shine) / 14%), rgb(var(--shine) / 3%) 45%, rgb(var(--shine) / 8%)), color-mix(in srgb, var(--background) 78%, transparent);
+  box-shadow: inset 0 1px 0 rgb(var(--shine) / 26%), inset 0 0 0 1px rgb(var(--shine) / 9%), inset 0 -1px 0 rgb(0 0 0 / 35%), 0 12px 32px -12px rgb(0 0 0 / 60%);
+}
+nav.glass {
+  backdrop-filter: blur(14px) saturate(1.5);
+}
+[data-theme="bila"] .glass {
+  background: linear-gradient(165deg, rgb(255 255 255 / 92%), rgb(255 255 255 / 76%));
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 9%), 0 12px 32px -14px rgb(0 0 0 / 28%);
+}
+.drop {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+  opacity: 0;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--primary) 34%, transparent), color-mix(in srgb, var(--primary) 12%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 38%), inset 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent), inset 0 -2px 4px rgb(0 0 0 / 18%);
+}
+[data-theme="bila"] .drop {
+  background: rgb(0 0 0 / 8%);
+  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgb(0 0 0 / 7%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drop {
+    transition: translate 0.5s cubic-bezier(0.3, 1.25, 0.4, 1), width 0.38s cubic-bezier(0.3, 1.15, 0.4, 1), opacity 0.2s;
+  }
+}
+/* A row of choices, one is on. */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 20px;
+}
+.seg > * {
+  border-radius: 99px;
+}

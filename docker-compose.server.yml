@@ -1,0 +1,20 @@
+# Server version: own folder, own network, own data. Only the web server on the same machine can reach the port.
+name: stream-linkos
+services:
+  app:
+    build: .
+    image: stream-linkos
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: "file:/app/data/linkdrop.db"
+    ports:
+      - "127.0.0.1:3210:3000"
+    mem_limit: 512m
+    cpus: 0.5
+    security_opt: ["no-new-privileges:true"]
+    logging: { driver: json-file, options: { max-size: 5m, max-file: "2" } }
+    volumes:
+      - data:/app/data
+volumes:
+  data:
