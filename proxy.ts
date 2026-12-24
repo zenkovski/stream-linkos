@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_COOKIE, adminToken, checkAdmin, same } from "@/lib/admin";
+import { clientIp, limiter, placeOf } from "@/lib/limits";
 
+const guesses = limiter(10, 900_000); // wrong passwords from one place in 15 minutes
 const PUBLIC_WRITE = /^\/api\/(kick\/webhook|requests|channels\/[^/]+\/(boar-vote|streamer)|links\/[^/]+\/(vote|seen))\/?$/;
 
 /** Everybody can look and vote. The "seen" route checks the streamer cookie itself. Only the admin can change things. Log in at /admin. */
@@ -12,6 +14,7 @@ export function proxy(req: NextRequest) {
     const proto = req.headers.get("x-forwarded-proto") ?? "http";
     const home = NextResponse.redirect(`${proto}://${req.headers.get("host")}/`, 303);
     if (!password) return home;
+    if (req.headers.has("authorization") && guesses(placeOf(clientIp(req)))) return new NextResponse("Moc pokusů. Zkus to za 15 minut.", { status: 429 });
     const given = Buffer.from((req.headers.get("authorization") ?? "").replace(/^Basic /, ""), "base64").toString();
     if (!same(given.slice(given.indexOf(":") + 1), password))
       return new NextResponse("Přihlas se.", { status: 401, headers: { "www-authenticate": 'Basic realm="Stream Linkos", charset="UTF-8"' } });

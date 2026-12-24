@@ -76,11 +76,20 @@ test("two channels, repeated delivery, votes and opt-out", async () => {
   assert.equal(await count(), before);
   assert.equal(await db.link.count({ where: { url: { contains: "pozde" } } }), 0);
   await db.channel.update({ where: { id: a.id }, data: { endedAt: new Date(Date.now() - 31 * 60_000) } });
+  await db.link.updateMany({ where: { channelId: a.id }, data: { firstSeenAt: new Date(Date.now() - 3_600_000) } });
   await cleanOldData();
   assert.equal(await count(), 0);
+  assert.equal(await db.link.count({ where: { channelId: a.id } }), 0); // cards go too
   assert.equal(await db.message.count({ where: { channelId: b.id } }), 1); // the other channel still runs
   await receiveStream({ broadcasterId: 1, liveSince: new Date() });
   await say("21", 1, "Pepa", "nový stream");
   assert.equal(await count(), 1);
+
+  // Spam: 5 links for one person, one count for the same link.
+  for (let i = 0; i < 12; i++) await say(`s${i}`, 1, "Spamer", `https://spam-${i}.invalid/x`);
+  assert.equal(await db.link.count({ where: { channelId: a.id } }), 5);
+  for (let i = 0; i < 4; i++) await say(`r${i}`, 1, "Druhy", "https://spam-0.invalid/x");
+  const first = await db.link.findFirstOrThrow({ where: { url: { contains: "spam-0" } } });
+  assert.equal((await getCard(first.id)).sentCount, 2);
   await db.$disconnect();
 });

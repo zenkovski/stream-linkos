@@ -10,6 +10,7 @@ export async function SiteFooter() {
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-6 sm:px-6">
         <Link href="/" className="font-semibold text-foreground">Stream Linkos</Link>
         <Link href="/jak-to-funguje" className="hover:text-foreground">Jak to funguje</Link>
+        <Link href="/proc" className="hover:text-foreground">Proč a kontakt</Link>
         <Link href="/soukromi" className="hover:text-foreground">Soukromí</Link>
         <span>Neoficiální projekt. Nepatří Kicku.</span>
         {support?.startsWith("https://") && (

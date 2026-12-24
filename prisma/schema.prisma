@@ -20,6 +20,7 @@ model Channel {
   messages      Message[]
   boarVotes     BoarVote[]
   optOuts       OptOut[]
+  visits        Visit[]
   createdAt     DateTime @default(now())
 }
 
@@ -111,4 +112,15 @@ model OptOut {
 model ChannelRequest {
   slug      String   @id
   createdAt DateTime @default(now())
+}
+
+// Visitors of one day. Only numbers, no addresses.
+model Visit {
+  channelId String
+  channel   Channel @relation(fields: [channelId], references: [id])
+  day       String // 2026-12-24
+  people    Int     @default(0)
+  peak      Int     @default(0) // most at the same time
+
+  @@id([channelId, day])
 }

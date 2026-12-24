@@ -1,60 +1,87 @@
 "use client";
 
-import { Heart } from "lucide-react";
+import { CircleQuestionMark, Heart, LayoutGrid, Lightbulb, Palette, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { DropDown } from "@/components/drop-down";
+import { GithubIcon } from "@/components/github-icon";
 import { Logo } from "@/components/logo";
-import { LookMenu } from "@/components/look-menu";
+import { LookOptions } from "@/components/look-menu";
 import { useFlow } from "@/components/use-flow";
 
-const ICON = "flex size-9 items-center justify-center rounded-full transition-colors hover:bg-foreground/10";
+const PAGES = [
+  { href: "/", label: "Kanály", Icon: Users },
+  { href: "/jak-to-funguje", label: "Jak to funguje", Icon: CircleQuestionMark },
+  { href: "/proc", label: "Proč", Icon: Lightbulb },
+];
+const OUT = { target: "_blank", rel: "noopener noreferrer" };
 
-/** Floating glass menu. A drop of glass flows to the chosen button. GitHub and heart show only when their address is set. */
+/** Floating glass menu. A phone has only the logo and a grid button with everything else. GitHub and heart show only when their address is set. */
 export function NavPill({ github, support }: { github: string | null; support: string | null }) {
   const path = usePathname();
   const { list, drop, flow, follow } = useFlow(path);
-  const items = [
-    { href: "/", label: "Kanály" },
-    { href: "/jak-to-funguje", label: "Jak to funguje" },
-  ].map((t) => ({ ...t, on: path === t.href }));
+  const side = "flex h-11 items-center gap-2 rounded-full px-3 font-medium transition-colors hover:bg-foreground/10";
+  const tile = "flex min-h-20 flex-col justify-between gap-2 rounded-2xl border p-3 font-medium";
 
   return (
-    <nav aria-label="Hlavní" className="glass sticky top-3 z-30 mx-auto mt-3 flex w-fit max-w-[calc(100%-1.5rem)] items-center gap-1 rounded-full p-1.5 sm:gap-2">
-      <Link href="/" aria-label="Stream Linkos, úvod" className="flex shrink-0 items-center gap-2 rounded-full font-heading text-lg font-bold sm:pr-2">
-        <span className="flex size-9 items-center justify-center rounded-full bg-primary text-primary-foreground">
-          <Logo className="size-7" />
+    <nav aria-label="Hlavní" className="glass sticky top-3 z-30 mx-auto mt-3 flex w-[calc(100%-1.5rem)] items-center justify-between gap-3 rounded-full p-2 md:w-fit md:justify-start">
+      <Link href="/" aria-label="Stream Linkos, úvod" className="flex shrink-0 items-center gap-2.5 rounded-full font-heading text-xl font-bold md:pr-2">
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
+          <Logo className="size-8" />
         </span>
-        <span className="hidden md:inline">Stream Linkos</span>
+        <span className="md:max-lg:hidden">Stream Linkos</span>
       </Link>
-      <div ref={list} className="relative flex" onPointerLeave={() => flow()}>
+
+      <div ref={list} className="relative hidden md:flex" onPointerLeave={() => flow()}>
         <span ref={drop} aria-hidden className="drop" />
-        {items.map((t) => (
+        {PAGES.map((t) => (
           <Link
             key={t.href}
             href={t.href}
-            aria-current={t.on ? "page" : undefined}
+            aria-current={path === t.href ? "page" : undefined}
             onPointerEnter={follow}
-            className={`relative flex h-9 items-center rounded-full px-2.5 text-sm font-medium whitespace-nowrap transition-colors sm:px-4 ${t.on ? "text-foreground" : "text-foreground/85 hover:text-foreground"}`}
+            className={`relative flex h-11 items-center rounded-full px-4 font-medium whitespace-nowrap transition-colors ${path === t.href ? "" : "text-foreground/85 hover:text-foreground"}`}
           >
             {t.label}
           </Link>
         ))}
       </div>
-      <div className="flex shrink-0 items-center">
-        <LookMenu />
+      <div className="hidden shrink-0 items-center md:flex">
+        <DropDown label="Vzhled" className="relative" button={<><Palette className="size-5" /> Vzhled</>} panel="mt-4 w-72">
+          <LookOptions />
+        </DropDown>
         {github && (
-          <a href={github} target="_blank" rel="noopener noreferrer" aria-label="Kód na GitHubu" title="Kód na GitHubu" className={ICON}>
-            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden className="size-[18px]">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8" />
-            </svg>
+          <a href={github} {...OUT} className={side}>
+            <GithubIcon /> GitHub
           </a>
         )}
         {support && (
-          <a href={support} target="_blank" rel="noopener noreferrer" aria-label="Podpořit projekt" title="Podpořit projekt" className={`${ICON} text-primary`}>
-            <Heart aria-hidden className="size-[18px] fill-current" />
+          <a href={support} {...OUT} aria-label="Podpořit projekt" title="Podpořit projekt" className={`${side} text-primary`}>
+            <Heart aria-hidden className="size-5 fill-current" />
           </a>
         )}
       </div>
+
+      <DropDown label="Menu" className="md:hidden" button={<LayoutGrid className="size-6" />} panel="top-full mt-2 max-h-[calc(100svh-6rem)] w-full overflow-y-auto">
+        <div className="mb-4 grid grid-cols-2 gap-2">
+          {PAGES.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`${tile} ${path === href ? "border-primary/60 bg-primary/15" : "bg-card"}`}>
+              <Icon aria-hidden className="size-6 text-primary" /> {label}
+            </Link>
+          ))}
+          {github && (
+            <a href={github} {...OUT} className={`${tile} bg-card`}>
+              <GithubIcon className="size-6 text-primary" /> GitHub
+            </a>
+          )}
+          {support && (
+            <a href={support} {...OUT} className={`${tile} col-span-2 bg-card`}>
+              <Heart aria-hidden className="size-6 fill-current text-primary" /> Podpořit projekt
+            </a>
+          )}
+        </div>
+        <LookOptions />
+      </DropDown>
     </nav>
   );
 }

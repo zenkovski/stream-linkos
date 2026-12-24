@@ -24,6 +24,6 @@ export type MyVotes = Record<string, number>;
 export type FeedData = { cards: Card[]; mine: MyVotes };
 
 /** live = the stream is on, so links and messages are collected. */
-export type ChatStatus = { connected: boolean; live: boolean; perMinute: number };
+export type ChatStatus = { connected: boolean; live: boolean; perMinute: number; watching: number };
 
 export const DEMO_SLUG = "_ukazka";

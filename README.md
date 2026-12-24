@@ -43,12 +43,17 @@ Přihlášený správce přidá kanál na úvodní stránce. Ostatní ho tam mů
 |---|---|
 | `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | klíče tvojí Kick App |
 | `ADMIN_PASSWORD` | heslo správce, na internetu povinné |
-| `CONTACT_NAME`, `CONTACT_EMAIL` | kontakt na stránce Soukromí |
+| `CONTACT_NAME`, `CONTACT_EMAIL` | kontakt na stránkách Proč a Soukromí |
 | `SUPPORT_URL` | srdíčko a tlačítko na podporu |
 | `GITHUB_URL` | tlačítko GitHub |
 
 ## Soukromí
-Appka sbírá data jen během streamu. Text zpráv neukládá, jen počty. Jména smaže po konci streamu, nejpozději do 24 hodin. Kdo v chatu napíše `!nesleduj`, toho smaže a dál nesleduje. Za svou kopii a její data odpovídáš ty.
+Appka sbírá data jen během streamu. Text zpráv neukládá, jen počty. Jména, karty a obrázky smaže půl hodiny po konci streamu, jména nejpozději do 24 hodin. Kdo v chatu napíše `!nesleduj`, toho smaže a dál nesleduje. Za svou kopii a její data odpovídáš ty.
+
+## Ochrana proti spamu
+Z chatu bere od jednoho člověka nejvýš 5 odkazů za 10 minut a stejný odkaz jen jednou. Celý kanál může mít 40 nových karet za 10 minut. Známé nebezpečné weby přeskočí. Hlasy, návrhy a přihlášení mají limit na jednu adresu. Před appku dej vlastní proxy, která přepíše hlavičku `X-Forwarded-For`, jinak limity nepoznají návštěvníky od sebe.
+
+Stránka `app/proc` je o autorovi. Ve své kopii si ji přepiš.
 
 ## Vývoj
 Zkopíruj `.env.example` do `.env`, potom `npm install` a `npm run dev`. Kontroly: `npm test`, `npm run typecheck`, `npm run lint`.

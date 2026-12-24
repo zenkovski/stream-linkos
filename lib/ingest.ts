@@ -7,8 +7,11 @@ import { db } from "./db";
 import { fetchChannel, fetchLiveSince, hasKeys, subscribeChat, unsubscribeChat, type ChatMessage, type StreamStatus } from "./kick";
 import { domainMatches, extractUrls, isShortLink, normalizeUrl, type Platform } from "./links";
 import { fetchPreview, saveThumb } from "./preview";
+import { isDangerous } from "./safe-domain";
+import { limiter } from "./limits";
 import { safeFetch } from "./safe-fetch";
 import type { ChatStatus } from "./types";
+import { watching } from "./visits";
 
 type State = {
   events: EventEmitter;
@@ -40,10 +43,10 @@ function live(slug: string) {
 
 export function getStatus(slug: string): ChatStatus {
   const c = state.channels.get(slug); // do not create one: anybody can ask for any name
-  if (!c) return { connected: false, live: false, perMinute: 0 };
+  if (!c) return { connected: false, live: false, perMinute: 0, watching: 0 };
   const since = Date.now() - 60_000;
   c.messageTimes = c.messageTimes.filter((t) => t > since);
-  return { connected: c.connected, live: c.live, perMinute: c.messageTimes.length };
+  return { connected: c.connected, live: c.live, perMinute: c.messageTimes.length, watching: watching(slug) };
 }
 
 function setConnected(slug: string, connected: boolean) {
@@ -173,13 +176,27 @@ async function resolveShort(url: string): Promise<string> {
   }
 }
 
-export async function ingest(channel: Channel, username: string, text: string): Promise<number> {
+// Spam in chat: what is over the limit is not saved.
+const TEN_MINUTES = 600_000;
+const linksOfPerson = limiter(5, TEN_MINUTES);
+const sameLink = limiter(1, TEN_MINUTES); // one person cannot push the count of a card up
+const newCards = limiter(40, TEN_MINUTES);
+
+/** `limited` = false for links that the admin adds by hand. */
+export async function ingest(channel: Channel, username: string, text: string, limited = true): Promise<number> {
   const blocked = (channel.settings as { blockedDomains?: string[] })?.blockedDomains ?? ["kick.com"];
   const seen = new Set<string>();
+  const person = `${channel.id}:${toUserKey(username)}`;
   for (const raw of extractUrls(text)) {
+    if (limited && linksOfPerson(person)) break;
     const link = normalizeUrl(await resolveShort(raw));
     if (!link || seen.has(link.hash) || domainMatches(link.host, blocked)) continue;
     seen.add(link.hash);
+    if (limited) {
+      if (sameLink(`${person}:${link.hash}`)) continue;
+      const known = await db.link.findUnique({ where: { channelId_urlHash: { channelId: channel.id, urlHash: link.hash } }, select: { id: true } });
+      if (!known && ((await isDangerous(link.host)) || newCards(channel.id))) continue;
+    }
 
     // One write at a time, so card numbers stay unique and in order.
     const write = state.writes.then(async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, RefreshCw } from "lucide-react";
+import { Copy, Eye, RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/avatar";
@@ -36,6 +36,7 @@ export function ChannelHeader({ slug, avatar, active, demo, canSwitch, isStreame
               <span className={`size-2 rounded-full ${!status.connected ? "bg-red-500" : status.live ? "bg-primary" : "bg-muted-foreground"}`} />
               {!status.connected ? "Chat není připojený" : status.live ? "Stream běží" : "Stream je vypnutý, čekáme na další"}
               {status.live && <span className="tabular-nums">{status.perMinute} zpráv/min</span>}
+              {status.watching > 0 && <span className="flex items-center gap-1 tabular-nums" title="Kolik lidí má teď tuhle stránku otevřenou"><Eye aria-hidden className="size-4" /> {status.watching} na webu</span>}
             </p>
           )}
         </div>

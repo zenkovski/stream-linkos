@@ -1,5 +1,8 @@
+import { rm } from "node:fs/promises";
+import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { THUMB_DIR } from "./preview";
 import type { Card, FeedData } from "./types";
 
 const include = {
@@ -60,4 +63,15 @@ export async function loadFeed(channelId: string, voter: string | undefined): Pr
     voter ? db.linkVote.findMany({ where: { voterKey: `web:${voter}`, linkId: { in: ids } } }) : [],
   ]);
   return { cards: links.map((l) => toCard(l, votes)), mine: Object.fromEntries(own.map((v) => [v.linkId, v.value])) };
+}
+
+/** Deletes cards with their votes and pictures. A hidden card stays as an empty row, so the same link cannot come back. */
+export async function deleteCards(where: Prisma.LinkWhereInput) {
+  const links = await db.link.findMany({ where: { ...where, status: { not: "hidden" } }, select: { id: true, thumbUrl: true } });
+  for (let i = 0; i < links.length; i += 200) {
+    const part = links.slice(i, i + 200);
+    const linkId = { in: part.map((l) => l.id) };
+    await db.$transaction([db.linkVote.deleteMany({ where: { linkId } }), db.submission.deleteMany({ where: { linkId } }), db.link.deleteMany({ where: { id: linkId } })]);
+    for (const l of part) if (l.thumbUrl) await rm(path.join(THUMB_DIR, path.basename(l.thumbUrl)), { force: true });
+  }
 }

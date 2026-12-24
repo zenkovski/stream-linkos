@@ -4,6 +4,7 @@ import { Backdrop } from "@/components/backdrop";
 import { Lava } from "@/components/lava";
 import { ChannelRequests } from "@/components/channel-requests";
 import { ConnectForm } from "@/components/connect-form";
+import { Visits } from "@/components/visits";
 import { isAdmin } from "@/lib/admin";
 import { avatarFor } from "@/lib/avatar";
 import { db } from "@/lib/db";
@@ -50,6 +51,7 @@ export default async function Home() {
       )}
       <ConnectForm admin={admin} />
       {requests.length > 0 && <ChannelRequests slugs={requests.map((r) => r.slug)} />}
+      {admin && <Visits />}
       </div>
     </main>
   );

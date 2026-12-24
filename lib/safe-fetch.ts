@@ -30,7 +30,7 @@ const agent = new Agent({
   },
 });
 
-export async function safeFetch(start: string, timeoutMs = 5000): Promise<{ res: Response; url: string }> {
+export async function safeFetch(start: string, timeoutMs = 5000, accept = "*/*"): Promise<{ res: Response; url: string }> {
   const signal = AbortSignal.timeout(timeoutMs);
   let url = new URL(start);
   for (let hop = 0; hop < 6; hop++) {
@@ -43,7 +43,7 @@ export async function safeFetch(start: string, timeoutMs = 5000): Promise<{ res:
       signal,
       headers: {
         "user-agent": "Mozilla/5.0 (compatible; LinkDropBot/1.0; link preview)",
-        accept: "*/*",
+        accept,
         "accept-language": "cs,en;q=0.8",
       },
     });

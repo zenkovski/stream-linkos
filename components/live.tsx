@@ -32,7 +32,7 @@ export function LiveProvider({ slug, initial, children }: { slug: string; initia
   useEffect(() => {
     const s = new EventSource(`/api/stream/${slug}`);
     s.addEventListener("status", (e) => setStatus(JSON.parse(e.data)));
-    s.addEventListener("error", () => setStatus({ connected: false, live: false, perMinute: 0 }));
+    s.addEventListener("error", () => setStatus({ connected: false, live: false, perMinute: 0, watching: 0 }));
     const t = setTimeout(() => setSource(s), 0);
     return () => {
       clearTimeout(t);

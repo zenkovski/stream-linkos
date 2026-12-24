@@ -3,6 +3,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { countEmotes } from "./emotes";
+import { deleteCards } from "./cards";
 
 const DAY = 86_400_000;
 
@@ -108,7 +109,7 @@ export async function listSent(channelId: string): Promise<Map<string, Sent[]>> 
 
 const AFTER_STREAM = 30 * 60_000; // a stream that drops and comes back keeps its ranking
 
-/** Names go 30 minutes after the stream, at the latest after 24 hours (Kick rule). Cards and their counts stay. */
+/** Names go 30 minutes after the stream, at the latest after 24 hours (Kick rule). Cards and pictures go after the stream too. */
 export async function cleanOldData() {
   const old = { createdAt: { lt: new Date(Date.now() - DAY) } };
   await db.$transaction([
@@ -116,10 +117,13 @@ export async function cleanOldData() {
     db.boarVote.deleteMany({ where: old }),
     db.submission.updateMany({ where: { ...old, username: { not: "" } }, data: { username: "" } }),
   ]);
-  for (const { id: channelId } of await db.channel.findMany({ where: { liveSince: null, endedAt: { lt: new Date(Date.now() - AFTER_STREAM) } }, select: { id: true } }))
+  for (const { id: channelId, endedAt } of await db.channel.findMany({ where: { liveSince: null, endedAt: { lt: new Date(Date.now() - AFTER_STREAM) } }, select: { id: true, endedAt: true } })) {
     await db.$transaction([
       db.message.deleteMany({ where: { channelId } }),
       db.boarVote.deleteMany({ where: { channelId } }),
       db.submission.updateMany({ where: { link: { channelId }, username: { not: "" } }, data: { username: "" } }),
     ]);
+    // A card that the admin adds between streams stays until the end of the next one.
+    await deleteCards({ channelId, firstSeenAt: { lt: new Date(endedAt!.getTime() + AFTER_STREAM) } });
+  }
 }
