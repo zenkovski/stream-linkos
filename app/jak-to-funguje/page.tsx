@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 const STEPS = [
   ["Divák napíše do chatu", "Sbíráme jen během streamu, od začátku do konce."],
-  ["Kick nám zprávu pošle", "Hned a s podpisem, že je opravdu od něj."],
+  ["Zpráva dorazí z Kicku", "Hned a s podpisem, takže poznáme falešnou."],
   ["Najdeme odkaz", "Stejné video poslané jinak poznáme jako jedno."],
   ["Spočítáme zprávu", "Počet, opakování a emoji. Text zahodíme."],
   ["Uvidíš výsledek", "Karta a žebříček se změní samy."],
