@@ -15,7 +15,7 @@ export default async function Why() {
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-14 sm:px-6 sm:py-20">
       <h1 className="max-w-4xl text-5xl leading-none font-extrabold tracking-tight text-balance sm:text-7xl">
-        Baví mě stavět věci, které <span className="text-primary">usnadňují život</span>
+        Baví mě stavět nejen zbytečné, ale i <span className="text-primary">užitečné systémy</span>
       </h1>
       <div className="mt-8 max-w-2xl space-y-4 text-lg text-foreground/85">
         <p>Chat posílá na streamu odkazy pořád dokola. Streamer je nestíhá otevírat a za chvíli jsou pryč.</p>
