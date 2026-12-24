@@ -66,11 +66,14 @@ const startOf = (time: unknown) => {
   return d.getTime() > 0 ? d : new Date();
 };
 
-/** Start of the running stream, or null when the stream is off. */
-export async function fetchLiveSince(slug: string): Promise<Date | null> {
-  const [channel] = (await api(`/channels?slug=${encodeURIComponent(slug)}`)) ?? [];
-  if (!channel) throw new Error(`Kick channel missing: ${slug}`);
-  return channel.stream?.is_live ? startOf(channel.stream.start_time) : null;
+/** Start of the running stream by Kick user ID, or null when the stream is off. Asks for up to 50 channels in one call. */
+export async function fetchLive(ids: number[]): Promise<Map<number, Date | null>> {
+  const found = new Map<number, Date | null>();
+  for (let i = 0; i < ids.length; i += 50) {
+    const query = ids.slice(i, i + 50).map((id) => `broadcaster_user_id=${id}`).join("&");
+    for (const c of (await api(`/channels?${query}`)) ?? []) found.set(c.broadcaster_user_id, c.stream?.is_live ? startOf(c.stream.start_time) : null);
+  }
+  return found;
 }
 
 /** Returns null when the channel does not exist. */

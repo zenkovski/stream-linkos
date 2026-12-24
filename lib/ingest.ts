@@ -4,7 +4,7 @@ import { Prisma, type Channel } from "@prisma/client";
 import { cleanOldData, forgetPerson, handleBoarCommand, isOptedOut, recordMessage, toUserKey } from "./boars";
 import { getCard } from "./cards";
 import { db } from "./db";
-import { fetchChannel, fetchLiveSince, hasKeys, subscribeChat, unsubscribeChat, type ChatMessage, type StreamStatus } from "./kick";
+import { fetchChannel, fetchLive, hasKeys, subscribeChat, unsubscribeChat, type ChatMessage, type StreamStatus } from "./kick";
 import { domainMatches, extractUrls, isShortLink, normalizeUrl, type Platform } from "./links";
 import { fetchPreview, saveThumb } from "./preview";
 import { isDangerous } from "./safe-domain";
@@ -72,8 +72,10 @@ export async function receiveStream(s: StreamStatus) {
 
 /** Asks Kick, in case an event got lost. The channel list can be a bit late, so a fresh event wins. */
 async function checkLive() {
-  for (const c of await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } })) {
-    const liveSince = await fetchLiveSince(c.slug).catch((e) => console.error("[live]", c.slug, String(e)));
+  const channels = await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } });
+  const lives = await fetchLive(channels.map((c) => c.broadcasterId!));
+  for (const c of channels) {
+    const liveSince = lives.get(c.broadcasterId!);
     if (liveSince === undefined || live(c.slug).toldAt > Date.now() - 180_000) continue;
     await setLive((await db.channel.findUnique({ where: { id: c.id } })) ?? c, liveSince);
   }
@@ -94,7 +96,7 @@ export async function addChannel(slug: string): Promise<Channel | null> {
   if (avatarUrl) await db.channel.update({ where: { id: channel.id }, data: { avatarUrl } });
   await subscribeChat(info.broadcasterId);
   setConnected(channel.slug, true);
-  await checkLive();
+  await checkLive().catch((e) => console.error("[live]", String(e)));
   return channel;
 }
 
@@ -148,7 +150,8 @@ export async function resume() {
   // Kick drops a subscription when the webhook fails for a day, so check all channels again.
   if (!hasKeys()) return;
   const check = async () => {
-    for (const c of await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } }))
+    for (const c of await db.channel.findMany({ where: { active: true, broadcasterId: { not: null } } })) {
+      await new Promise((r) => setTimeout(r, 1500)); // Kick stops us when the calls come too fast
       await subscribeChat(c.broadcasterId!).then(
         () => setConnected(c.slug, true),
         (e) => {
@@ -156,6 +159,7 @@ export async function resume() {
           setConnected(c.slug, false);
         },
       );
+    }
   };
   for (const c of await db.channel.findMany({ where: { active: true } })) live(c.slug).live = !!c.liveSince;
   void check().catch((e) => console.error("[kick]", e));
