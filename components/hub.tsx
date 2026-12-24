@@ -1,20 +1,21 @@
 "use client";
 
-import { Bot, Box, Database, Layers, MessageSquare, Palette, Radio, ShieldCheck, TestTube, Zap } from "lucide-react";
+import { Bot, Box, Database, Layers, MessageSquare, Palette, Radio, Server, ShieldCheck, TestTube, Zap } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
 
 // icon, name, short text, longer text, x %, y %
 const PARTS = [
-  [MessageSquare, "Kick API", "nové zprávy z chatu", "Oficiální cesta. Kick nám každou novou zprávu sám pošle, nemusíme se pořád ptát.", 14, 18],
+  [MessageSquare, "Kick API", "nové zprávy z chatu", "Oficiální cesta. Nové zprávy chodí z Kicku samy, nemusíme se pořád ptát.", 14, 18],
   [ShieldCheck, "RSA podpis", "pozná falešnou zprávu", "Kick každou zprávu podepíše. Když podpis nesedí nebo je starý, zprávu zahodíme.", 14, 50],
   [Radio, "oEmbed a OG tagy", "titulek a obrázek", "Náhledy z YouTube, TikToku, X a webů. Bez placených služeb. Adresy do vnitřní sítě jsou zakázané.", 14, 82],
-  [Layers, "Next.js", "web i server v jednom", "Jedna appka obslouží stránky, příjem zpráv i databázi. Není potřeba nic dalšího spouštět.", 50, 12],
+  [Layers, "Next.js", "web i server v jednom", "Jedna appka obslouží stránky, příjem zpráv i databázi. Není potřeba nic dalšího spouštět.", 36, 12],
+  [Server, "Server (VPS)", "běží ve dne v noci", "Pronajatý počítač v datacentru. Appka na něm běží pořád, i když je můj počítač vypnutý.", 64, 12],
   [Database, "SQLite a Prisma", "databáze v jednom souboru", "Snadno se zálohuje. Text zpráv v ní není, jen počty z posledního streamu.", 86, 18],
   [Zap, "Server-Sent Events", "živé karty", "Server pošle novou kartu rovnou do prohlížeče. Stránku nemusíš obnovovat.", 86, 50],
   [Palette, "Shadery", "láva a světelné vlny", "Pohyblivé pozadí v barvě vzhledu. Usne, když není vidět, a jde vypnout.", 86, 82],
-  [Box, "Docker", "stejné všude", "Appka běží stejně na počítači i na serveru. Data přežijí restart.", 34, 88],
-  [TestTube, "Testy", "podpis, hlasy, soukromí", "Testy hlídají i to, že se text zprávy nikdy neuloží.", 66, 88],
+  [Box, "Docker", "stejné všude", "Appka běží stejně na počítači i na serveru. Data přežijí restart.", 36, 88],
+  [TestTube, "Testy", "podpis, hlasy, soukromí", "Testy hlídají i to, že se text zprávy nikdy neuloží.", 64, 88],
 ] as const;
 
 export function Hub() {

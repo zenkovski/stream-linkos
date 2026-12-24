@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Backdrop } from "@/components/backdrop";
+import { GithubIcon } from "@/components/github-icon";
 import { Lava } from "@/components/lava";
 import { Hub } from "@/components/hub";
 import { hasKeys } from "@/lib/kick";
@@ -16,15 +17,16 @@ const STEPS = [
 ];
 
 export default function HowItWorks() {
+  const github = process.env.GITHUB_URL?.startsWith("https://") ? process.env.GITHUB_URL : null;
   return (
     <main className="mx-auto w-full max-w-7xl px-4 py-16 sm:px-6">
       <Backdrop />
       <Lava />
-      <h1 className="max-w-4xl text-5xl leading-none font-extrabold tracking-tight text-balance sm:text-7xl">
+      <h1 className="mx-auto max-w-4xl text-center text-5xl leading-none font-extrabold tracking-tight text-balance sm:text-7xl">
         Z chatu na <span className="text-primary">obrazovku</span>
       </h1>
       {!hasKeys() && (
-        <p className="mt-8 max-w-2xl rounded-xl border border-primary bg-card p-4">
+        <p className="mx-auto mt-8 max-w-2xl rounded-xl border border-primary bg-card p-4">
           Živý chat ještě není zapojený. Odkazy zatím přidává správce ručně.
         </p>
       )}
@@ -37,10 +39,21 @@ export default function HowItWorks() {
           </li>
         ))}
       </ol>
-      <h2 className="mt-24 mb-8 text-4xl font-extrabold tracking-tight sm:text-5xl">
+      <h2 className="mt-24 mb-8 text-center text-4xl font-extrabold tracking-tight sm:text-5xl">
         Z čeho je to <span className="text-primary">postavené</span>
       </h2>
       <Hub />
+      {github && (
+        <section className="mt-24 flex flex-col items-center text-center">
+          <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
+            Projekt je <span className="text-primary">open source</span>
+          </h2>
+          <p className="mt-4 max-w-xl text-lg text-muted-foreground">Celý kód je veřejný. Můžeš se podívat, jak to funguje, nebo si appku rozjet u sebe.</p>
+          <a href={github} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex h-13 items-center gap-2.5 rounded-full bg-primary px-6 text-lg font-semibold text-primary-foreground transition-opacity hover:opacity-90">
+            <GithubIcon /> Kód na GitHubu
+          </a>
+        </section>
+      )}
     </main>
   );
 }
