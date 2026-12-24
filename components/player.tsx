@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, X } from "lucide-react";
+import { ExternalLink, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { embedFor, hasConsent, setConsent } from "@/lib/embed";
@@ -8,7 +8,7 @@ import { PLATFORMS } from "@/components/link-card";
 import type { Card } from "@/lib/types";
 
 /** Official player in a window over the page. Nothing loads from the platform before the click. */
-export function Player({ card, onClose }: { card: Card; onClose: () => void }) {
+export function Player({ card, onClose, onNext, waiting = 0 }: { card: Card; onClose: () => void; onNext?: () => void; waiting?: number }) {
   const ref = useRef<HTMLDialogElement>(null);
   const embed = embedFor(card.platform, card.url);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -33,7 +33,6 @@ export function Player({ card, onClose }: { card: Card; onClose: () => void }) {
     return () => d.close();
   }, []);
   const picture = card.platform === "image" ? card.thumbUrl : null; // our own copy, so no consent is needed
-  if (!embed && !picture) return null;
   return (
     <dialog
       ref={ref}
@@ -46,6 +45,11 @@ export function Player({ card, onClose }: { card: Card; onClose: () => void }) {
         <a href={card.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "ghost" })}>
           <ExternalLink /> Otevřít originál
         </a>
+        {onNext && waiting > 0 && (
+          <Button onClick={onNext}>
+            <SkipForward /> Další ({waiting})
+          </Button>
+        )}
         <Button variant="ghost" onClick={onClose}>
           <X /> Zavřít
         </Button>
@@ -53,6 +57,15 @@ export function Player({ card, onClose }: { card: Card; onClose: () => void }) {
       {picture ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={picture} alt={`Obrázek z karty ${card.number}`} className="mx-auto max-h-[82svh] max-w-[94vw] object-contain" />
+      ) : !embed ? (
+        <div className="w-[min(94vw,560px)] p-6">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {card.thumbUrl && <img src={card.thumbUrl} alt="" className="mb-4 max-h-[50svh] w-full rounded-xl object-contain" />}
+          <p className="text-xl font-semibold break-words">{card.title ?? card.url}</p>
+          <a href={card.url} target="_blank" rel="noopener noreferrer" className={`${buttonVariants()} mt-5`}>
+            <ExternalLink /> Otevřít stránku
+          </a>
+        </div>
       ) : !allowed ? (
         <div className="w-[min(94vw,460px)] p-6">
           <p className="text-lg font-semibold">Pustit obsah z {PLATFORMS[card.platform]}?</p>
@@ -73,12 +86,12 @@ export function Player({ card, onClose }: { card: Card; onClose: () => void }) {
       <iframe
         ref={frame}
         style={{ height }}
-        src={embed!.src}
+        src={embed.src}
         title={card.title ?? "Přehrávač"}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
-        className={`${embed!.box} max-h-[82svh] max-w-full`}
+        className={`${embed.box} max-h-[82svh] max-w-full`}
       />
       )}
     </dialog>

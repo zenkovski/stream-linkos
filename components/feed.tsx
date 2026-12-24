@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { useLive } from "@/components/live";
 import { LinkCard, PLATFORMS } from "@/components/link-card";
 import { Player } from "@/components/player";
+import { Queue } from "@/components/queue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { postJson, remove } from "@/lib/client";
+import { queueOf } from "@/lib/queue";
 import { setSeen, useSeen } from "@/lib/seen";
 import type { Card, FeedData } from "@/lib/types";
 
@@ -26,6 +28,7 @@ export function Feed({ slug, streamerName, canAdd, isStreamer, initial }: Props)
   const [filter, setFilter] = useState("all");
   const [sort, setSort] = useState<keyof typeof SORTS>("newest");
   const [playing, setPlaying] = useState<Card | null>(null);
+  const [show, setShow] = useState(false); // the window plays the queue
   const [error, setError] = useState("");
   const { source, touch, round } = useLive();
   const seen = useSeen();
@@ -90,6 +93,26 @@ export function Feed({ slug, streamerName, canAdd, isStreamer, initial }: Props)
       .catch(fail);
   }
 
+  const queue = queueOf(cards);
+  const control = isStreamer || canAdd;
+
+  function setQueued(card: Card, queued: boolean, played = false) {
+    put({ ...card, queuedAt: queued ? new Date().toISOString() : null });
+    postJson<Card>(`/api/links/${card.id}/queue`, { queued, played }).then(put, (e: Error) => {
+      put(card);
+      fail(e);
+    });
+  }
+
+  function playNext() {
+    const [next] = queue;
+    if (!next) return;
+    setPlaying(next);
+    setShow(true);
+    setQueued(next, false, true);
+    if (!isStreamer) setSeen(next.id, true);
+  }
+
   const platforms = Object.keys(PLATFORMS).filter((p) => cards.some((c) => c.platform === p));
   const active = platforms.includes(filter) ? filter : "all";
   const shown = cards.filter((c) => active === "all" || c.platform === active).sort(ORDER[sort]);
@@ -98,6 +121,7 @@ export function Feed({ slug, streamerName, canAdd, isStreamer, initial }: Props)
     <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
       {canAdd && <AddLink slug={slug} />}
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
+      <Queue cards={queue} onNext={control ? playNext : undefined} onRemove={control ? (c) => setQueued(c, false) : undefined} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
       {cards.length > 0 && (
         <div role="group" aria-label="Seřadit" className="seg glass">
@@ -135,16 +159,18 @@ export function Feed({ slug, streamerName, canAdd, isStreamer, initial }: Props)
               streamerName={isStreamer ? null : streamerName}
               onPlay={() => {
                 setPlaying(c);
+                setShow(false);
                 markSeen(c, true);
               }}
               onSeen={(value) => markSeen(c, value)}
               onVote={(value) => vote(c, value)}
+              onQueue={control ? () => setQueued(c, !c.queuedAt) : undefined}
               onHide={canAdd ? () => confirm(`Skrýt kartu ${c.number} pro všechny? Vrátit to v appce nejde.`) && remove(`/api/links/${c.id}`).catch(fail) : undefined}
             />
           ))}
         </ul>
       )}
-      {playing && <Player card={playing} onClose={() => setPlaying(null)} />}
+      {playing && <Player key={playing.id} card={playing} onNext={show ? playNext : undefined} waiting={queue.length} onClose={() => setPlaying(null)} />}
     </main>
   );
 }

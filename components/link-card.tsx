@@ -1,4 +1,4 @@
-import { Check, ExternalLink, EyeOff, Maximize2, Play, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, ExternalLink, EyeOff, ListPlus, ListX, Maximize2, Play, ThumbsDown, ThumbsUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { embedFor } from "@/lib/embed";
@@ -31,11 +31,13 @@ type Props = {
   onPlay: () => void;
   onSeen: (value: boolean) => void;
   onVote: (value: 1 | -1) => void;
+  /** Only for the streamer and the admin. */
+  onQueue?: () => void;
   /** Only for the admin. */
   onHide?: () => void;
 };
 
-export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, onVote, onHide }: Props) {
+export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, onVote, onQueue, onHide }: Props) {
   const { hostname, pathname } = new URL(card.url);
   const host = hostname.replace(/^www\./, "");
   const picture = card.platform === "image";
@@ -43,7 +45,9 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
   // Without a preview, the address says at least where the link goes.
   const title = card.title ?? (card.preview === "loading" ? "Načítám náhled…" : web ? host + (pathname === "/" ? "" : pathname) : "Náhled nedostupný");
   const site = card.author ?? host;
-  const names = card.senders.map((s) => (s.count > 1 ? `${s.username} (${s.count}×)` : s.username));
+  const again = card.sentCount > 1;
+  const others = again && card.first ? card.senders.filter((s) => s.username !== card.first) : card.senders;
+  const names = others.map((s) => (s.count > 1 ? `${s.username} (${s.count}×)` : s.username));
   const playable = picture ? !!card.thumbUrl : !!embedFor(card.platform, card.url);
   const image = card.thumbUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
@@ -75,6 +79,7 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
         <span className="pointer-events-none absolute top-2 left-2 min-w-9 rounded-md bg-primary px-2 py-0.5 text-center text-lg font-bold text-primary-foreground tabular-nums">
           {card.number}
         </span>
+        {card.queuedAt && <span className="pointer-events-none absolute top-2 right-2 rounded-md bg-black/75 px-2 py-1 text-sm font-semibold text-white">Ve frontě</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-2.5">
         <h2 className={card.thumbUrl && !picture ? "line-clamp-2 leading-snug font-medium break-words" : "sr-only"} title={title}>
@@ -89,9 +94,10 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
         {card.description && card.description !== card.title && (
           <p className="line-clamp-2 text-sm break-words text-muted-foreground" title={card.description}>{card.description}</p>
         )}
-        <p className="text-sm break-words" title={names.join(", ")}>
-          <strong className="tabular-nums">{card.sentCount}× posláno</strong>{" "}
+        <p className="text-sm break-words" title={card.senders.map((s) => s.username).join(", ")}>
+          <strong className={`tabular-nums ${again ? "text-primary" : ""}`}>{again && "Už tu bylo, "}{card.sentCount}× posláno</strong>{" "}
           <span className="text-muted-foreground">
+            {again && card.first && `První ${card.first}${names.length ? ", pak " : ""}`}
             {names.slice(0, 5).join(", ")}
             {names.length > 5 && ` a další ${names.length - 5}`}
           </span>
@@ -107,6 +113,11 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-1">
           {thumb(1, card.likes, "Líbí se", ThumbsUp)}
           {thumb(-1, card.dislikes, "Nelíbí se", ThumbsDown)}
+          {onQueue && (
+            <Button size="sm" variant={card.queuedAt ? "default" : "outline"} aria-pressed={!!card.queuedAt} aria-label={`Fronta, karta ${card.number}`} title={card.queuedAt ? "Dát z fronty pryč" : "Dát do fronty"} onClick={onQueue}>
+              {card.queuedAt ? <ListX /> : <ListPlus />} Fronta
+            </Button>
+          )}
           {onHide && (
             <Button size="sm" variant="ghost" aria-label={`Skrýt kartu ${card.number}`} onClick={onHide}>
               <EyeOff />

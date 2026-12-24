@@ -38,6 +38,9 @@ Každý používá vlastní klíče. Nikdy je nedávej na GitHub, patří jen do
 ## Přidat streamera
 Přihlášený správce přidá kanál na úvodní stránce nebo na stránce Kanály. Ostatní ho tam můžou jen navrhnout. Návrhy pak správce vidí na stránce Kanály a schválí je, nebo zamítne.
 
+## Fronta na stream
+Správce zkopíruje na stránce kanálu tlačítko „Odkaz pro …“ a pošle ho streamerovi. Kdo ho otevře, má režim streamera. U karet pak vidí tlačítko Fronta a nahoře Pustit další. První jde karta s nejlepším hodnocením. Diváci frontu vidí, ale nemění ji.
+
 ## Nastavení v `.env`
 | Název | K čemu je |
 |---|---|

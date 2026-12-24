@@ -13,7 +13,11 @@ export type Card = {
   dislikes: number;
   seenByStreamer: boolean;
   hidden: boolean;
+  /** When it went into the queue of the streamer. */
+  queuedAt: string | null;
   sentCount: number;
+  /** Who sent it first. null = we do not know the name (any more). */
+  first: string | null;
   senders: { username: string; count: number }[];
   firstSeenAt: string;
   lastSeenAt: string;

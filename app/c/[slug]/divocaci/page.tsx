@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ForgetPerson } from "@/components/forget-person";
 import { BoarVote } from "@/components/boar-vote";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { listBoars, listSent, SORTS, type Boar, type Sent, type Sort } from "@/lib/boars";
+import { badgesOf, type Badge as Medal } from "@/lib/badges";
+import { firstSender, listBoars, listSent, SORTS, type Boar, type Sent, type Sort } from "@/lib/boars";
 import { isAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { readVoter } from "@/lib/voter";
@@ -24,12 +26,15 @@ export default async function BoarsPage({ params, searchParams }: Props) {
   const at = new Date().getTime();
   const admin = await isAdmin();
   const voter = await readVoter();
-  const [boars, mine, top, sent] = await Promise.all([
+  const [everybody, mine, top, sent, first] = await Promise.all([
     listBoars(channel.id, sort),
     voter ? db.boarVote.findUnique({ where: { channelId_voterKey: { channelId: channel.id, voterKey: `web:${voter}` } } }) : null,
     db.boarVote.groupBy({ by: ["userKey"], where: { channelId: channel.id }, _count: { _all: true }, orderBy: { _count: { userKey: "desc" } }, take: 2 }),
     listSent(channel.id),
+    firstSender(channel.id),
   ]);
+  const boars = everybody.slice(0, 100);
+  const badges = badgesOf(everybody, sent, first);
   const tie = top.length > 1 && top[0]._count._all === top[1]._count._all;
   const winner = top[0] && !tie ? await db.message.findFirst({ where: { channelId: channel.id, userKey: top[0].userKey }, select: { username: true } }) : null;
 
@@ -86,6 +91,7 @@ export default async function BoarsPage({ params, searchParams }: Props) {
                       </summary>
                       <Person name={b.username} messages={b.messages} repeats={b.repeats} emotes={b.emotes} sent={sent.get(b.userKey) ?? []} />
                     </details>
+                    <Medals list={badges.get(b.userKey)} />
                     <span aria-hidden className="mt-1.5 block h-1.5 max-w-80 rounded-full bg-muted">
                       <span className={`block h-full rounded-full ${i === 0 ? "bg-primary" : "bg-primary/45"}`} style={{ width: `${(100 * b[sort]) / Math.max(1, boars[0][sort])}%` }} />
                     </span>
@@ -105,6 +111,10 @@ export default async function BoarsPage({ params, searchParams }: Props) {
       <p className="mt-3 text-sm text-muted-foreground">Text zpráv neukládáme, jen počty. V chatu jde hlasovat takhle: !divocak jmeno. Kdo napíše !nesleduj, toho appka smaže a dál nesleduje.</p>
     </main>
   );
+}
+
+function Medals({ list }: { list?: Medal[] }) {
+  return list && <span className="mt-1.5 flex flex-wrap gap-1">{list.map((m) => <Badge key={m.name} variant="outline" title={m.why} className="border-primary/50 text-primary">{m.name}</Badge>)}</span>;
 }
 
 /** What we may show about one person. Kick does not let us make a public log of the chat, so there is no text of messages. */

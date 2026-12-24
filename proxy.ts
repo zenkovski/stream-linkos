@@ -3,9 +3,9 @@ import { ADMIN_COOKIE, adminToken, checkAdmin, same } from "@/lib/admin";
 import { clientIp, limiter, placeOf } from "@/lib/limits";
 
 const guesses = limiter(10, 900_000); // wrong passwords from one place in 15 minutes
-const PUBLIC_WRITE = /^\/api\/(kick\/webhook|requests|channels\/[^/]+\/(boar-vote|streamer)|links\/[^/]+\/(vote|seen))\/?$/;
+const PUBLIC_WRITE = /^\/api\/(kick\/webhook|requests|channels\/[^/]+\/(boar-vote|streamer)|links\/[^/]+\/(vote|seen|queue))\/?$/;
 
-/** Everybody can look and vote. The "seen" route checks the streamer cookie itself. Only the admin can change things. Log in at /admin. */
+/** Everybody can look and vote. The "seen" and "queue" routes check the streamer cookie themselves. Only the admin can change things. Log in at /admin. */
 export function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const password = process.env.ADMIN_PASSWORD;

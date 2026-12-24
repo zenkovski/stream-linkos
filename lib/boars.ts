@@ -76,8 +76,7 @@ export async function listBoars(channelId: string, sort: Sort): Promise<Boar[]> 
     FROM "Message" m
     WHERE m."channelId" = ${channelId} AND m."createdAt" >= ${since}
     GROUP BY m."userKey"
-    ORDER BY ${order} DESC, messages DESC, m."userKey"
-    LIMIT 100`;
+    ORDER BY ${order} DESC, messages DESC, m."userKey"`;
   return rows.map((r) => ({
     userKey: String(r.userKey),
     username: String(r.username),
@@ -105,6 +104,12 @@ export async function listSent(channelId: string): Promise<Map<string, Sent[]>> 
     if (!list.some((l) => l.number === link.number)) people.set(key, [...list, link]);
   }
   return people;
+}
+
+/** Who sent the first card that is still here. */
+export async function firstSender(channelId: string): Promise<string | null> {
+  const first = await db.submission.findFirst({ where: { link: { channelId, status: "active" } }, orderBy: { createdAt: "asc" }, select: { username: true } });
+  return first?.username ? toUserKey(first.username) : null;
 }
 
 const AFTER_STREAM = 30 * 60_000; // a stream that drops and comes back keeps its ranking
