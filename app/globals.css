@@ -213,3 +213,38 @@ nav.glass {
 .seg > * {
   border-radius: 99px;
 }
+/* Footer: pictures of the streamers go round. The second copy makes the loop without a jump. */
+.strip {
+  display: flex;
+  gap: 16px;
+  overflow: hidden;
+  padding-block: 28px;
+  border-bottom: 1px solid var(--border);
+  mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+}
+.strip > ul {
+  display: flex;
+  flex: none;
+  gap: 16px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strip > ul {
+    animation: strip var(--time) linear infinite;
+  }
+  .strip:is(:hover, :focus-within) > ul {
+    animation-play-state: paused;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip {
+    overflow-x: auto;
+  }
+  .strip > ul + ul {
+    display: none;
+  }
+}
+@keyframes strip {
+  to {
+    transform: translateX(calc(-100% - 16px));
+  }
+}
