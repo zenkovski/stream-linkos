@@ -44,7 +44,7 @@ async function appToken(): Promise<string> {
   return token.value;
 }
 
-async function api(path: string, init: RequestInit = {}) {
+async function api(path: string, init: RequestInit = {}, tries = 4): Promise<any> { // eslint-disable-line @typescript-eslint/no-explicit-any
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: { authorization: `Bearer ${await appToken()}`, "content-type": "application/json" },
@@ -52,6 +52,11 @@ async function api(path: string, init: RequestInit = {}) {
     signal: AbortSignal.timeout(8000),
   });
   if (res.status === 401) token = null;
+  // Too many calls at once, for example when many channels start together: wait, then try again.
+  if (res.status === 429 && tries > 1) {
+    await new Promise((r) => setTimeout(r, Math.min(Number(res.headers.get("retry-after")) || 3, 20) * 1000));
+    return api(path, init, tries - 1);
+  }
   if (!res.ok) throw new Error(`Kick ${path.split("?")[0]}: ${res.status}`);
   return res.status === 204 ? null : (await res.json()).data;
 }
