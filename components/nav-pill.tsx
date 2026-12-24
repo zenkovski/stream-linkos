@@ -22,7 +22,7 @@ export function NavPill({ github, support }: { github: string | null; support: s
   const url = usePathname();
   const path = url.startsWith("/c/") ? "/kanaly" : url; // a channel page belongs to Kanály
   const { list, drop, flow, follow } = useFlow(path);
-  const side = "flex h-11 items-center gap-2 rounded-full px-3 font-medium transition-colors hover:bg-foreground/10";
+  const side = "relative flex h-11 shrink-0 items-center gap-2 rounded-full px-3 font-medium";
   const tile = "flex min-h-20 flex-col justify-between gap-2 rounded-2xl border p-3 font-medium";
 
   return (
@@ -47,18 +47,16 @@ export function NavPill({ github, support }: { github: string | null; support: s
             {t.label}
           </Link>
         ))}
-      </div>
-      <div className="hidden shrink-0 items-center md:flex">
-        <DropDown label="Vzhled" className="relative" button={<><Palette className="size-5" /> Vzhled</>} panel="mt-4 w-72">
+        <DropDown label="Vzhled" className="relative ml-3 shrink-0" onPointerEnter={follow} button={<><Palette className="size-5" /> Vzhled</>} panel="mt-4 w-72">
           <LookOptions />
         </DropDown>
         {github && (
-          <a href={github} {...OUT} className={side}>
+          <a href={github} {...OUT} onPointerEnter={follow} className={side}>
             <GithubIcon /> GitHub
           </a>
         )}
         {support && (
-          <a href={support} {...OUT} aria-label="Podpořit projekt" title="Podpořit projekt" className={`${side} text-primary`}>
+          <a href={support} {...OUT} aria-label="Podpořit projekt" title="Podpořit projekt" onPointerEnter={follow} className={`${side} text-primary`}>
             <Heart aria-hidden className="size-5 fill-current" />
           </a>
         )}

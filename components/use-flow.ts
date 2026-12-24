@@ -7,7 +7,7 @@ export function useFlow(path: string) {
   const list = useRef<HTMLDivElement>(null);
   const drop = useRef<HTMLSpanElement>(null);
   const flow = (to?: HTMLElement | null) => {
-    const el = to ?? list.current?.querySelector<HTMLElement>("[aria-current]");
+    const el = to ?? list.current?.querySelector<HTMLElement>("a[aria-current]");
     const d = drop.current;
     if (!d) return;
     if (!el?.offsetWidth) return void (d.style.opacity = "0");
