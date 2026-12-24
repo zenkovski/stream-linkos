@@ -36,7 +36,7 @@ Každý používá vlastní klíče. Nikdy je nedávej na GitHub, patří jen do
 7. Na stránce kanálu zapni chat.
 
 ## Přidat streamera
-Přihlášený správce přidá kanál na úvodní stránce. Ostatní ho tam můžou jen navrhnout. Návrhy pak správce vidí na stejném místě a schválí je, nebo zamítne.
+Přihlášený správce přidá kanál na úvodní stránce nebo na stránce Kanály. Ostatní ho tam můžou jen navrhnout. Návrhy pak správce vidí na stránce Kanály a schválí je, nebo zamítne.
 
 ## Nastavení v `.env`
 | Název | K čemu je |

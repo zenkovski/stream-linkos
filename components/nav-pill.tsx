@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleQuestionMark, Heart, LayoutGrid, Lightbulb, Palette, Users } from "lucide-react";
+import { CircleQuestionMark, Heart, House, LayoutGrid, Lightbulb, Palette, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DropDown } from "@/components/drop-down";
@@ -10,7 +10,8 @@ import { LookOptions } from "@/components/look-menu";
 import { useFlow } from "@/components/use-flow";
 
 const PAGES = [
-  { href: "/", label: "Kanály", Icon: Users },
+  { href: "/", label: "Domů", Icon: House },
+  { href: "/kanaly", label: "Kanály", Icon: Users },
   { href: "/jak-to-funguje", label: "Jak to funguje", Icon: CircleQuestionMark },
   { href: "/proc", label: "Proč", Icon: Lightbulb },
 ];
@@ -18,7 +19,8 @@ const OUT = { target: "_blank", rel: "noopener noreferrer" };
 
 /** Floating glass menu. A phone has only the logo and a grid button with everything else. GitHub and heart show only when their address is set. */
 export function NavPill({ github, support }: { github: string | null; support: string | null }) {
-  const path = usePathname();
+  const url = usePathname();
+  const path = url.startsWith("/c/") ? "/kanaly" : url; // a channel page belongs to Kanály
   const { list, drop, flow, follow } = useFlow(path);
   const side = "flex h-11 items-center gap-2 rounded-full px-3 font-medium transition-colors hover:bg-foreground/10";
   const tile = "flex min-h-20 flex-col justify-between gap-2 rounded-2xl border p-3 font-medium";
@@ -70,7 +72,7 @@ export function NavPill({ github, support }: { github: string | null; support: s
             </Link>
           ))}
           {github && (
-            <a href={github} {...OUT} className={`${tile} bg-card`}>
+            <a href={github} {...OUT} className={`${tile} col-span-2 bg-card`}>
               <GithubIcon className="size-6 text-primary" /> GitHub
             </a>
           )}
