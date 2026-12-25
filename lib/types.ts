@@ -8,6 +8,8 @@ export type Card = {
   /** What a common web page is about. */
   description: string | null;
   thumbUrl: string | null;
+  /** Icon of the web site, only when there is no picture. */
+  iconUrl: string | null;
   preview: "loading" | "ok" | "failed";
   likes: number;
   dislikes: number;
@@ -31,3 +33,9 @@ export type FeedData = { cards: Card[]; mine: MyVotes };
 export type ChatStatus = { connected: boolean; live: boolean; perMinute: number; watching: number };
 
 export const DEMO_SLUG = "_ukazka";
+
+/** The ranking of the chat. */
+export const SORTS = { messages: "Nejvíc zpráv", repeats: "Nejvíc opakuje", emotes: "Nejvíc emoji", votes: "Nejvíc hlasů" } as const;
+export type Sort = keyof typeof SORTS;
+export type Boar = { userKey: string; username: string; messages: number; repeats: number; emotes: number; votes: number };
+export type Sent = { number: number; url: string; title: string | null };

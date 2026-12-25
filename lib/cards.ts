@@ -1,8 +1,7 @@
 import { rm } from "node:fs/promises";
-import path from "node:path";
 import type { Prisma } from "@prisma/client";
 import { db } from "./db";
-import { THUMB_DIR } from "./preview";
+import { thumbFile } from "./preview";
 import type { Card, FeedData } from "./types";
 
 const include = {
@@ -24,7 +23,7 @@ async function countVotes(linkIds: string[]): Promise<Votes> {
 function toCard(l: Prisma.LinkGetPayload<{ include: typeof include }>, votes: Votes): Card {
   const counts = new Map<string, number>();
   for (const s of l.submissions) if (s.username) counts.set(s.username, (counts.get(s.username) ?? 0) + 1);
-  const p = l.previewJson as { failed?: boolean; description?: string } | null;
+  const p = l.previewJson as { failed?: boolean; icon?: boolean; description?: string } | null;
   return {
     id: l.id,
     number: l.number,
@@ -33,7 +32,8 @@ function toCard(l: Prisma.LinkGetPayload<{ include: typeof include }>, votes: Vo
     title: l.title,
     author: l.author,
     description: p?.description ?? null,
-    thumbUrl: l.thumbUrl,
+    thumbUrl: p?.icon ? null : l.thumbUrl,
+    iconUrl: p?.icon ? l.thumbUrl : null,
     preview: !p ? "loading" : p.failed ? "failed" : "ok",
     ...(votes.get(l.id) ?? { likes: 0, dislikes: 0 }),
     seenByStreamer: !!l.seenByStreamerAt,
@@ -74,6 +74,6 @@ export async function deleteCards(where: Prisma.LinkWhereInput) {
     const part = links.slice(i, i + 200);
     const linkId = { in: part.map((l) => l.id) };
     await db.$transaction([db.linkVote.deleteMany({ where: { linkId } }), db.submission.deleteMany({ where: { linkId } }), db.link.deleteMany({ where: { id: linkId } })]);
-    for (const l of part) if (l.thumbUrl) await rm(path.join(THUMB_DIR, path.basename(l.thumbUrl)), { force: true });
+    for (const l of part) if (l.thumbUrl) await rm(thumbFile(l.thumbUrl), { force: true });
   }
 }

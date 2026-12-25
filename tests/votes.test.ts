@@ -29,3 +29,15 @@ test("the streamer link works only for its own channel and changes with the pass
   process.env.ADMIN_PASSWORD = "b";
   assert.equal(isStreamerKey("restt", key), false);
 });
+
+test("profiles open in the official window, other pages do not", async () => {
+  const src = (raw: string) => {
+    const l = normalizeUrl(raw)!;
+    return embedFor(l.platform, l.url)?.src;
+  };
+  assert.equal(src("https://instagram.com/some.name?igsh=abc"), "https://www.instagram.com/some.name/embed/");
+  assert.equal(src("https://www.tiktok.com/@some.one?lang=cs"), "https://www.tiktok.com/embed/@some.one");
+  assert.equal(src("https://www.instagram.com/explore"), undefined);
+  assert.equal(src("https://www.tiktok.com/foryou"), undefined);
+  assert.equal(src("https://www.instagram.com/reel/abc123/"), "https://www.instagram.com/reel/abc123/embed/");
+});

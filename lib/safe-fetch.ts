@@ -2,6 +2,7 @@
 import dns from "node:dns";
 import net from "node:net";
 import { Agent, fetch, type Response } from "undici";
+import { domainMatches } from "./links";
 
 const v4 = new net.BlockList();
 for (const [ip, bits] of [
@@ -33,10 +34,13 @@ const agent = new Agent({
 export async function safeFetch(start: string, timeoutMs = 5000, accept = "*/*"): Promise<{ res: Response; url: string }> {
   const signal = AbortSignal.timeout(timeoutMs);
   let url = new URL(start);
+  const jar = new Map<string, { domain: string; pair: string }>(); // only for this one call: some sites redirect in a circle without cookies
+  jar.set("youtube.com SOCS", { domain: "youtube.com", pair: "SOCS=CAI" }); // else YouTube shows its cookie question, not the page
   for (let hop = 0; hop < 6; hop++) {
     const host = url.hostname.replace(/^\[|\]$/g, "");
     if (!/^https?:$/.test(url.protocol) || url.port || (net.isIP(host) && !isPublicIp(host)))
       throw new Error("Blocked URL");
+    const cookie = [...jar.values()].filter((c) => domainMatches(host, [c.domain])).map((c) => c.pair).join("; ");
     const res = await fetch(url, {
       dispatcher: agent,
       redirect: "manual",
@@ -45,8 +49,14 @@ export async function safeFetch(start: string, timeoutMs = 5000, accept = "*/*")
         "user-agent": "Mozilla/5.0 (compatible; LinkDropBot/1.0; link preview)",
         accept,
         "accept-language": "cs,en;q=0.8",
+        ...(cookie && { cookie }),
       },
     });
+    for (const line of res.headers.getSetCookie()) {
+      const pair = line.split(";")[0].trim();
+      const domain = line.match(/;\s*domain=\.?([^;\s]+)/i)?.[1].toLowerCase() ?? host;
+      if (domainMatches(host, [domain])) jar.set(`${domain} ${pair.split("=")[0]}`, { domain, pair });
+    }
     const next = res.status >= 300 && res.status < 400 ? res.headers.get("location") : null;
     if (!next) return { res, url: url.toString() };
     await res.body?.cancel();

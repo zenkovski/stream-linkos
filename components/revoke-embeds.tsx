@@ -8,7 +8,7 @@ export function RevokeEmbeds() {
   const [done, setDone] = useState(false);
   return (
     <Button variant="outline" className="mt-3" onClick={() => { setConsent(false); setDone(true); }}>
-      {done ? "Hotovo, příště se zeptáme" : "Zrušit souhlas s přehrávači"}
+      {done ? "Hotovo, příště se zeptáme" : "Změnit volbu"}
     </Button>
   );
 }

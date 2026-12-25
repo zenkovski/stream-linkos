@@ -1,7 +1,8 @@
-import { Check, ExternalLink, EyeOff, ListPlus, ListX, Maximize2, Play, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Check, ExternalLink, EyeOff, Image as ImageIcon, ListPlus, ListX, Maximize2, Play, ThumbsDown, ThumbsUp, UserRound } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { embedFor } from "@/lib/embed";
+import { embedFor, hasImgur, onConsent, profileOf, setConsent } from "@/lib/embed";
 import type { Card } from "@/lib/types";
 
 export const PLATFORMS: Record<string, string> = {
@@ -43,19 +44,49 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
   const picture = card.platform === "image";
   const web = card.platform === "other" || picture;
   // Without a preview, the address says at least where the link goes.
-  const title = card.title ?? (card.preview === "loading" ? "Načítám náhled…" : web ? host + (pathname === "/" ? "" : pathname) : "Náhled nedostupný");
+  const embed = embedFor(card.platform, card.url);
+  const profile = profileOf(card.url);
+  const imgur = useSyncExternalStore(onConsent, hasImgur, () => false);
+  // Imgur does not talk to our server, only to the browser of the visitor. So it needs a yes, one time for all cards.
+  const ask = picture && !card.thumbUrl && !!embed && !imgur;
+  // A very wide strip is a logo or a line, not a banner. Then our own banner says more.
+  const [strip, setStrip] = useState(false);
+  const measure = (i: HTMLImageElement | null) => {
+    if (i?.complete && card.platform === "other" && host !== "7tv.app" && i.naturalWidth > i.naturalHeight * 3) setStrip(true);
+  };
+  const thumbUrl = strip ? null : card.thumbUrl;
+  const address = host + (pathname === "/" ? "" : pathname);
+  const title = card.title ?? (picture && embed ? "Album na Imguru" : card.preview === "loading" ? "Načítám náhled…" : web ? host : "Náhled nedostupný");
   const site = card.author ?? host;
   const again = card.sentCount > 1;
   const others = again && card.first ? card.senders.filter((s) => s.username !== card.first) : card.senders;
   const names = others.map((s) => (s.count > 1 ? `${s.username} (${s.count}×)` : s.username));
-  const playable = picture ? !!card.thumbUrl : !!embedFor(card.platform, card.url);
-  const image = card.thumbUrl ? (
+  const playable = picture ? !!(card.thumbUrl || embed) : !!embed;
+  const image = thumbUrl ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={card.thumbUrl} alt="" loading="lazy" decoding="async" className={`absolute inset-0 size-full object-contain ${seen ? "opacity-50" : ""}`} />
+    <img ref={measure} onLoad={(e) => measure(e.currentTarget)} src={thumbUrl} alt="" loading="lazy" decoding="async" className={`absolute inset-0 size-full object-contain ${seen ? "opacity-50" : ""}`} />
   ) : (
-    // No picture: the text of the post is the preview.
-    <span className={`absolute inset-0 flex items-center px-4 pt-10 pb-11 text-left ${seen ? "opacity-50" : ""}`}>
-      <span className="line-clamp-3 font-heading text-base leading-snug font-semibold break-words">{title}</span>
+    // No picture: a banner with the icon, the name and the address. For a post, its text is the preview.
+    <span className={`absolute inset-0 flex items-center gap-3 overflow-hidden bg-neutral-900 px-4 pt-10 pb-11 text-left text-white ${seen ? "opacity-50" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {card.iconUrl && <img src={card.iconUrl} alt="" loading="lazy" className="absolute -top-1/4 -right-[8%] h-[150%] max-w-none object-contain opacity-15" />}
+      {/* No icon either: the first letter of the site. */}
+      {!card.iconUrl && web && <span className="relative flex size-14 shrink-0 items-center justify-center rounded-xl bg-primary font-heading text-3xl font-bold text-primary-foreground uppercase">{host[0]}</span>}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {card.iconUrl && <img src={card.iconUrl} alt="" loading="lazy" className="relative size-14 shrink-0 rounded-xl object-contain" />}
+      <span className="relative min-w-0">
+        <span className={`${web ? "line-clamp-2" : "line-clamp-3"} font-heading text-base leading-snug font-semibold break-words`}>{title}</span>
+        {ask ? (
+          <>
+            <span className="mt-0.5 block text-xs leading-snug text-white/75">Pošle ho přímo Imgur a uvidí tvoji IP adresu.</span>
+            <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground"><ImageIcon className="size-4" /> Ukázat obrázek</span>
+          </>
+        ) : (
+          web && address !== title && <span className="mt-0.5 block truncate text-sm text-white/75">{address}</span>
+        )}
+      </span>
+      {/* The first 60 px are the empty bar with "Share". */}
+      {picture && embed && imgur && <iframe src={embed.src} title={title} loading="lazy" tabIndex={-1} className="pointer-events-none absolute inset-x-0 -top-[60px] h-[calc(100%+60px)] w-full bg-white" />}
     </span>
   );
   const thumb = (value: 1 | -1, count: number, label: string, Icon: typeof ThumbsUp) => (
@@ -67,10 +98,10 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
     <li className="flex flex-col overflow-hidden rounded-xl border bg-card transition-colors hover:border-primary/60">
       <div className="relative aspect-2/1 bg-muted sm:aspect-video">
         {playable ? (
-          <button type="button" onClick={onPlay} aria-label={picture ? `Zvětšit obrázek ${card.number}` : `Přehrát: ${title}`} className="group absolute inset-0 cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset">
+          <button type="button" onClick={ask ? () => setConsent(true, "imgur") : onPlay} aria-label={ask ? `Ukázat obrázky z Imguru, karta ${card.number}` : picture ? `Zvětšit obrázek ${card.number}` : profile ? `Ukázat profil ${profile}` : `Přehrát: ${title}`} className="group absolute inset-0 cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset">
             {image}
-            <span className="absolute right-2 bottom-2 flex size-9 items-center justify-center rounded-full bg-black/75 text-white group-hover:bg-primary group-hover:text-primary-foreground">
-              {picture ? <Maximize2 className="size-4" /> : <Play className="size-4 fill-current" />}
+            <span className={`absolute right-2 bottom-2 flex size-9 ${ask ? "hidden" : ""} items-center justify-center rounded-full bg-black/75 text-white group-hover:bg-primary group-hover:text-primary-foreground`}>
+              {picture ? <Maximize2 className="size-4" /> : profile ? <UserRound className="size-4" /> : <Play className="size-4 fill-current" />}
             </span>
           </button>
         ) : (
@@ -82,7 +113,7 @@ export function LinkCard({ card, now, vote, seen, streamerName, onPlay, onSeen, 
         {card.queuedAt && <span className="pointer-events-none absolute top-2 right-2 rounded-md bg-black/75 px-2 py-1 text-sm font-semibold text-white">Ve frontě</span>}
       </div>
       <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <h2 className={card.thumbUrl && !picture ? "line-clamp-2 leading-snug font-medium break-words" : "sr-only"} title={title}>
+        <h2 className={thumbUrl && !picture ? "line-clamp-2 leading-snug font-medium break-words" : "sr-only"} title={title}>
           {title}
         </h2>
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

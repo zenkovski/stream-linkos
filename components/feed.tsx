@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AskConsent } from "@/components/ask-consent";
 import { useLive } from "@/components/live";
 import { LinkCard, PLATFORMS } from "@/components/link-card";
 import { Player } from "@/components/player";
@@ -8,6 +9,7 @@ import { Queue } from "@/components/queue";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { postJson, remove } from "@/lib/client";
+import { embedFor } from "@/lib/embed";
 import { queueOf } from "@/lib/queue";
 import { setSeen, useSeen } from "@/lib/seen";
 import type { Card, FeedData } from "@/lib/types";
@@ -121,6 +123,7 @@ export function Feed({ slug, streamerName, canAdd, isStreamer, initial }: Props)
     <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
       {canAdd && <AddLink slug={slug} />}
       {error && <p role="alert" className="mb-4 text-sm text-destructive">{error}</p>}
+      {cards.some((c) => embedFor(c.platform, c.url)) && <AskConsent />}
       <Queue cards={queue} onNext={control ? playNext : undefined} onRemove={control ? (c) => setQueued(c, false) : undefined} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
       {cards.length > 0 && (

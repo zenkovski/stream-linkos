@@ -50,6 +50,12 @@ test("a common page says what it is about", async () => {
   assert.deepEqual([p.title, p.description, p.author], ["Hra", "Popis & ceny", "example.com"]);
 });
 
+test("a title from the address, when a site does not let us in", async () => {
+  const { titleFromUrl } = await import("../lib/preview");
+  assert.equal(titleFromUrl("https://tiermaker.com/create/ultimate-christmas-song-tier-list-20-757719"), "Ultimate christmas song tier list");
+  for (const u of ["https://imgur.com/a/ciDPj4O", "https://cs2tracker.gg/stats/hrac123", "https://a.cz"]) assert.equal(titleFromUrl(u), undefined, u);
+});
+
 test("knows pictures", () => {
   for (const u of ["https://prnt.sc/AbC123", "https://i.imgur.com/a1B2c3D.jpeg", "https://a.cz/screen.PNG?w=5", "https://cdn.discordapp.com/attachments/1/2/image.png?ex=1&is=2&hm=3"])
     assert.equal(normalizeUrl(u)?.platform, "image", u);

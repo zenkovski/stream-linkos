@@ -3,7 +3,7 @@
 import { ExternalLink, SkipForward, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { embedFor, hasConsent, setConsent } from "@/lib/embed";
+import { embedFor, hasConsent, hasImgur, setConsent } from "@/lib/embed";
 import { PLATFORMS } from "@/components/link-card";
 import type { Card } from "@/lib/types";
 
@@ -12,7 +12,7 @@ export function Player({ card, onClose, onNext, waiting = 0 }: { card: Card; onC
   const ref = useRef<HTMLDialogElement>(null);
   const embed = embedFor(card.platform, card.url);
   const frame = useRef<HTMLIFrameElement>(null);
-  const [allowed, setAllowed] = useState(hasConsent);
+  const [allowed, setAllowed] = useState(card.platform === "image" ? hasImgur : hasConsent);
   const [height, setHeight] = useState<number>();
   // X and Instagram tell us how tall the post is.
   useEffect(() => {
@@ -68,7 +68,7 @@ export function Player({ card, onClose, onNext, waiting = 0 }: { card: Card; onC
         </div>
       ) : !allowed ? (
         <div className="w-[min(94vw,460px)] p-6">
-          <p className="text-lg font-semibold">Pustit obsah z {PLATFORMS[card.platform]}?</p>
+          <p className="text-lg font-semibold">Pustit obsah z {card.platform === "image" ? "Imguru" : PLATFORMS[card.platform]}?</p>
           <p className="mt-2 text-muted-foreground">
             Načte se přímo od nich. Uvidí tvoji IP adresu a můžou použít svoje cookies. Volbu si zapamatujeme pro všechny přehrávače, zrušíš ji na stránce Soukromí.
           </p>

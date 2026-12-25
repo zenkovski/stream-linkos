@@ -1,12 +1,12 @@
 // Runs inside the Next.js server process: chat -> links -> database -> live updates.
 import { EventEmitter } from "node:events";
-import { Prisma, type Channel } from "@prisma/client";
+import type { Channel } from "@prisma/client";
 import { cleanOldData, forgetPerson, handleBoarCommand, isOptedOut, recordMessage, toUserKey } from "./boars";
-import { getCard } from "./cards";
+import { deleteCards, getCard } from "./cards";
 import { db } from "./db";
 import { fetchChannel, fetchLive, hasKeys, subscribeChat, unsubscribeChat, type ChatMessage, type StreamStatus } from "./kick";
 import { domainMatches, extractUrls, isShortLink, normalizeUrl, type Platform } from "./links";
-import { fetchPreview, saveThumb } from "./preview";
+import { fetchPreview, iconOf, saveThumb, siteBanner, titleFromUrl } from "./preview";
 import { isDangerous } from "./safe-domain";
 import { limiter } from "./limits";
 import { safeFetch } from "./safe-fetch";
@@ -107,7 +107,17 @@ export async function pauseChannel(channel: Channel) {
 }
 
 // Chat bots, lower case. Their links and messages do not count.
-const BOTS = new Set(["botrix"]);
+const BOTS = new Set(["botrix", "chabrbob", "kickbot", "hugefan_gg", "streamelements", "fossabot", "kicklet", "spajkkweb"]);
+
+/** Deletes what a bot sent before we put it on the list. A card that a person sent too stays. */
+export async function removeBots() {
+  const userKey = { in: [...BOTS] };
+  const sent = (await db.submission.findMany({ where: { username: { not: "" } }, select: { id: true, username: true } })).filter((s) => BOTS.has(toUserKey(s.username)));
+  await db.message.deleteMany({ where: { userKey } });
+  await db.boarVote.deleteMany({ where: { userKey } });
+  await db.submission.deleteMany({ where: { id: { in: sent.map((s) => s.id) } } });
+  await deleteCards({ submissions: { none: {} } });
+}
 
 /** Handles one checked webhook call. Kick can send the same message twice. */
 export async function receiveChat(messageId: string, m: ChatMessage) {
@@ -140,11 +150,12 @@ export async function resume() {
   clean();
   setInterval(clean, 600_000);
 
-  // Finish previews that a restart interrupted.
-  const pending = await db.link.findMany({
-    where: { previewJson: { equals: Prisma.AnyNull } },
-    include: { channel: true },
-  });
+  await removeBots().catch((e) => console.error("[bots]", e));
+
+  // Finish previews that a restart interrupted, and try again where there is no picture.
+  const pending = (await db.link.findMany({ where: { status: "active" }, include: { channel: true } })).filter(
+    (l) => !l.previewJson || (l.platform !== "x" && (!l.thumbUrl || (l.previewJson as { icon?: boolean }).icon)),
+  );
   for (const l of pending) queuePreview(l.id, l.platform as Platform, l.url, l.channel.slug);
 
   // Kick drops a subscription when the webhook fails for a day, so check all channels again.
@@ -231,11 +242,11 @@ export async function ingest(channel: Channel, username: string, text: string, l
   return seen.size;
 }
 
-function queuePreview(id: string, platform: Platform, url: string, slug: string) {
+function queuePreview(id: string, platform: Platform, url: string, slug: string, again = false) {
   state.previewQueue.push(async () => {
     let data;
     try {
-      const p = await fetchPreview(platform, url);
+      const { guesses, ...p } = await fetchPreview(platform, url);
       data = {
         title: p.title ?? null,
         ...(p.isImage && { platform: "image" }),
@@ -243,8 +254,22 @@ function queuePreview(id: string, platform: Platform, url: string, slug: string)
         thumbUrl: p.image ? await saveThumb(id, p.image) : null,
         previewJson: JSON.parse(JSON.stringify(p)),
       };
+      // A small file is a button or a line, not a picture of the page.
+      for (const guess of guesses ?? []) data.thumbUrl ??= await saveThumb(id, guess, 15_000);
     } catch (e) {
-      data = { previewJson: { failed: true, error: String(e).slice(0, 200) } };
+      data = { title: titleFromUrl(url) ?? null, thumbUrl: null, previewJson: { failed: true, error: String(e).slice(0, 200) } };
+      // The site was only slow or broken for a moment: one more try in a minute.
+      if (!again && /Timeout|HTTP 5/.test(String(e))) setTimeout(() => queuePreview(id, platform, url, slug, true), 60_000).unref();
+    }
+    // The banner of the site. When the site said no to us (403, 429), we do not ask again.
+    if (!data.thumbUrl && platform === "other" && !/HTTP 4(03|29)/.test(data.previewJson.error ?? "")) {
+      const banner = await siteBanner(url);
+      if (banner) data.thumbUrl = await saveThumb(id, banner);
+    }
+    // No picture: at least the icon of the site. A post on X is its own preview, the text is enough.
+    if (!data.thumbUrl && platform !== "x") {
+      data.thumbUrl = await saveThumb(id, iconOf(url));
+      if (data.thumbUrl) data.previewJson = { ...data.previewJson, icon: true };
     }
     await db.link.update({ where: { id }, data });
     events.emit(`card:${slug}`, await getCard(id));

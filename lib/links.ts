@@ -28,7 +28,7 @@ export function isShortLink(raw: string): boolean {
 const TRACKING = /^(utm_.*|fbclid|gclid|igshid?|is_from_webapp|sender_device|mc_cid|mc_eid)$/i;
 
 // Sites for screenshots, and addresses that end like a picture.
-const IMAGE_HOSTS = ["prnt.sc", "prntscr.com", "imgur.com", "gyazo.com", "ibb.co", "postimg.cc", "snipboard.io"];
+const IMAGE_HOSTS = ["prnt.sc", "prntscr.com", "imgur.com", "gyazo.com", "ibb.co", "postimg.cc", "snipboard.io", "ctrlv.cz", "ctrlv.sk", "ctrlv.link"];
 const DISCORD_FILES = /^(cdn\.discordapp\.com|media\.discordapp\.net)$/;
 const isImage = (host: string, pathname: string) =>
   /\.(png|jpe?g|webp|gif|avif)$/i.test(pathname) || (pathname.length > 1 && domainMatches(host, IMAGE_HOSTS));
