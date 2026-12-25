@@ -1,4 +1,4 @@
-import type { Boar } from "./boars";
+import type { Boar } from "./types";
 
 const RULES = [
   ["Nejukecanější", "Nejvíc zpráv", "messages", 10],

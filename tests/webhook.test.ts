@@ -40,8 +40,19 @@ test("two channels, repeated delivery, votes and opt-out", async () => {
   await say("3", 2, "Jana", "čau 😂");
   await say("4", 9, "Nikdo", "cizí kanál");
   await say("bot", 1, "BotRix", "Discord https://example.com/bot"); // bots do not count
+  await say("bot2", 1, "@ChabrBob", "Podpora https://example.com/bot");
   assert.equal(await db.link.count(), 0);
-  await say("5", 1, "Eva", "!divocak pepa");
+  // What a bot sent before it was on the list goes away. A card that a person sent too stays.
+  const { removeBots } = await import("../lib/ingest");
+  await recordMessage(a.id, "@ChabrBob", "x");
+  for (const [number, names] of [[1, ["@ChabrBob"]], [2, ["@ChabrBob", "Eva"]]] as const)
+    await db.link.create({ data: { channelId: a.id, number, url: "u", urlHash: `b${number}`, platform: "other", previewJson: {}, submissions: { create: names.map((username) => ({ username })) } } });
+  await removeBots();
+  assert.deepEqual((await db.link.findMany({ include: { submissions: true } })).map((l) => [l.number, l.submissions.length]), [[2, 1]]);
+  assert.equal(await db.message.count({ where: { userKey: "chabrbob" } }), 0);
+  await db.submission.deleteMany();
+  await db.link.deleteMany();
+  await say("5", 1, "Eva", "!hlas pepa");
   const rows = await listBoars(a.id, "messages");
   assert.ok(!rows.some((r) => r.username === "BotRix"));
   assert.deepEqual([rows[0].username, rows[0].messages, rows[0].repeats, rows[0].votes], ["Pepa", 2, 1, 1]);

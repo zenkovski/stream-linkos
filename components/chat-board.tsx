@@ -1,65 +1,35 @@
+"use client";
+
 import { ChevronDown, Crown, ExternalLink } from "lucide-react";
-import Link from "next/link";
-import { notFound } from "next/navigation";
-import { AutoRefresh } from "@/components/auto-refresh";
-import { ForgetPerson } from "@/components/forget-person";
+import { useState } from "react";
 import { BoarVote } from "@/components/boar-vote";
+import { ForgetPerson } from "@/components/forget-person";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
-import { badgesOf, type Badge as Medal } from "@/lib/badges";
-import { firstSender, listBoars, listSent, SORTS, type Boar, type Sent, type Sort } from "@/lib/boars";
-import { isAdmin } from "@/lib/admin";
-import { db } from "@/lib/db";
-import { readVoter } from "@/lib/voter";
+import { Button } from "@/components/ui/button";
+import type { Badge as Medal } from "@/lib/badges";
+import { SORTS, type Boar, type Sent, type Sort } from "@/lib/types";
 
-export const dynamic = "force-dynamic";
+type Props = { slug: string; person: string; people: Boar[]; badges: Map<string, Medal[]>; sent: Map<string, Sent[]>; mine: string | null; admin: boolean };
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-export default async function BoarsPage({ params, searchParams }: Props) {
-  const { slug } = await params;
-  const q = await searchParams;
-  const sort = (typeof q.sort === "string" && Object.hasOwn(SORTS, q.sort) ? q.sort : "messages") as Sort;
-  const channel = await db.channel.findUnique({ where: { slug } });
-  if (!channel) notFound();
-
-  const at = new Date().getTime();
-  const admin = await isAdmin();
-  const voter = await readVoter();
-  const [everybody, mine, top, sent, first] = await Promise.all([
-    listBoars(channel.id, sort),
-    voter ? db.boarVote.findUnique({ where: { channelId_voterKey: { channelId: channel.id, voterKey: `web:${voter}` } } }) : null,
-    db.boarVote.groupBy({ by: ["userKey"], where: { channelId: channel.id }, _count: { _all: true }, orderBy: { _count: { userKey: "desc" } }, take: 2 }),
-    listSent(channel.id),
-    firstSender(channel.id),
-  ]);
-  const boars = everybody.slice(0, 100);
-  const badges = badgesOf(everybody, sent, first);
-  const tie = top.length > 1 && top[0]._count._all === top[1]._count._all;
-  const winner = top[0] && !tie ? await db.message.findFirst({ where: { channelId: channel.id, userKey: top[0].userKey }, select: { username: true } }) : null;
-
-  const pick = (current: string, options: Record<string, string>, href: (k: string) => string, label: string) => (
-    <div role="group" aria-label={label} className="seg glass">
-      {Object.entries(options).map(([k, text]) => (
-        <Link key={k} href={href(k)} replace aria-current={k === current ? "true" : undefined} className={buttonVariants({ variant: k === current ? "default" : "ghost" })}>
-          <span className="max-sm:sr-only">Nejvíc</span>
-          <span className="max-sm:first-letter:uppercase max-sm:inline-block">{text.replace("Nejvíc ", "")}</span>
-        </Link>
-      ))}
-    </div>
-  );
+/** The ranking. All numbers are already in the browser, so a new order shows at once. */
+export function ChatBoard({ slug, person, people, badges, sent, mine, admin }: Props) {
+  const [sort, setSort] = useState<Sort>("messages");
+  const boars = [...people].sort((a, b) => b[sort] - a[sort] || b.messages - a.messages || (a.userKey < b.userKey ? -1 : 1)).slice(0, 100);
   // A phone shows only the column that sorts the table.
   const head = (key: Sort) => `px-3 py-2 text-right font-medium ${key === sort ? "" : "hidden sm:table-cell"}`;
   const num = (key: Sort) => `px-3 py-3 text-right tabular-nums ${key === sort ? "font-semibold text-foreground" : "hidden text-muted-foreground sm:table-cell"}`;
 
   return (
-    <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 py-6 sm:px-6">
-      <AutoRefresh at={at} />
-      <h1 className="pb-5 text-4xl font-semibold sm:text-5xl tracking-tight text-balance">
-        {winner ? <>Divočák streamu: <span className="text-primary">{winner.username}</span></> : tie ? "O divočáka streamu je remíza" : "Kdo je divočák streamu?"}
-      </h1>
+    <>
       <div className="mb-3 flex flex-wrap justify-between gap-2">
-        {pick(sort, SORTS, (k) => `?sort=${k}`, "Seřadit")}
+        <div role="group" aria-label="Seřadit" className="seg glass">
+          {(Object.keys(SORTS) as Sort[]).map((k) => (
+            <Button key={k} variant={k === sort ? "default" : "ghost"} aria-pressed={k === sort} onClick={() => setSort(k)}>
+              <span className="max-sm:sr-only">Nejvíc</span>
+              <span className="max-sm:first-letter:uppercase max-sm:inline-block">{SORTS[k].replace("Nejvíc ", "")}</span>
+            </Button>
+          ))}
+        </div>
         <p className="self-center text-sm text-muted-foreground">Od začátku streamu, nejdéle 24 hodin</p>
       </div>
       {boars.length === 0 ? (
@@ -72,7 +42,7 @@ export default async function BoarsPage({ params, searchParams }: Props) {
             <thead className="border-b text-sm text-muted-foreground">
               <tr>
                 <th className="w-14 px-3 py-2 font-medium">#</th>
-                <th className="px-3 py-2 font-medium">Divočák</th>
+                <th className="px-3 py-2 font-medium">{person}</th>
                 <th className={head("messages")}>Zprávy</th>
                 <th className={head("repeats")}>Opakované</th>
                 <th className={head("emotes")}>Emoji</th>
@@ -100,7 +70,7 @@ export default async function BoarsPage({ params, searchParams }: Props) {
                   <td className={num("repeats")}>{b.repeats}</td>
                   <td className={num("emotes")}>{b.emotes}</td>
                   <td className={num("votes")}>{b.votes}</td>
-                  <td className="px-3 py-3 text-right"><BoarVote slug={slug} username={b.userKey} mine={mine?.userKey === b.userKey} />{admin && <ForgetPerson slug={slug} user={b.userKey} />}</td>
+                  <td className="px-3 py-3 text-right"><BoarVote slug={slug} username={b.userKey} mine={mine === b.userKey} />{admin && <ForgetPerson slug={slug} user={b.userKey} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -108,8 +78,7 @@ export default async function BoarsPage({ params, searchParams }: Props) {
         </div>
         </>
       )}
-      <p className="mt-3 text-sm text-muted-foreground">Text zpráv neukládáme, jen počty. V chatu jde hlasovat takhle: !divocak jmeno. Kdo napíše !nesleduj, toho appka smaže a dál nesleduje.</p>
-    </main>
+    </>
   );
 }
 

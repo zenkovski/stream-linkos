@@ -1,15 +1,13 @@
-// "Divočáci" (wild boars) = the loudest people in chat.
+// Boars = the loudest people in chat. The names on the page are in chat-words.ts.
 import { createHmac, randomBytes } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
 import { countEmotes } from "./emotes";
 import { deleteCards } from "./cards";
+import type { Boar, Sent, Sort } from "./types";
 
 const DAY = 86_400_000;
 
-export const SORTS = { messages: "Nejvíc zpráv", repeats: "Nejvíc opakuje", emotes: "Nejvíc emoji", votes: "Nejvíc hlasů" } as const;
-export type Sort = keyof typeof SORTS;
-export type Boar = { userKey: string; username: string; messages: number; repeats: number; emotes: number; votes: number };
 
 // New random key after each start. Nobody can turn a hash back into the message.
 const g = globalThis as unknown as { textKey?: Buffer };
@@ -58,9 +56,9 @@ export async function forgetPerson(channelId: string, username: string, forever:
   ]);
 }
 
-/** Chat command: "!divocak jmeno" */
+/** Chat command: "!hlas jmeno" or "!divocak jmeno" */
 export async function handleBoarCommand(channelId: string, username: string, text: string) {
-  const target = text.match(/^!divo[cč][aá]k\s+(@?[\w-]+)\s*$/i)?.[1];
+  const target = text.match(/^!(?:hlas|divo[cč][aá]k)\s+(@?[\w-]+)\s*$/i)?.[1];
   if (target) await voteBoar(channelId, `kick:${toUserKey(username)}`, target);
 }
 
@@ -86,8 +84,6 @@ export async function listBoars(channelId: string, sort: Sort): Promise<Boar[]> 
     votes: Number(r.votes),
   }));
 }
-
-export type Sent = { number: number; url: string; title: string | null };
 
 /** Which visible cards each person sent. Goes away together with the names. */
 export async function listSent(channelId: string): Promise<Map<string, Sent[]>> {

@@ -2,6 +2,7 @@ import { Backdrop } from "@/components/backdrop";
 import { GithubIcon } from "@/components/github-icon";
 import { Lava } from "@/components/lava";
 import { ChannelList } from "@/components/channel-list";
+import { LiveCount } from "@/components/live-count";
 import { ConnectForm } from "@/components/connect-form";
 import { isAdmin } from "@/lib/admin";
 
@@ -16,7 +17,7 @@ export default async function Home() {
       <Lava />
       <div className="space-y-6">
         <h1 className="text-5xl leading-none font-extrabold tracking-tight text-balance sm:text-7xl">To nejlepší z Kick chatu na <span className="text-primary">jednom místě</span></h1>
-        <p className="max-w-md text-lg text-foreground/85">Odkazy od diváků jako karty. A žebříček divočáků, kteří dělají největší bordel.</p>
+        <p className="max-w-md text-lg text-foreground/85">Odkazy od diváků jako karty. A žebříček lidí, kteří v chatu dělají největší bordel.</p>
         {github && (
           <div className="max-w-md space-y-3 pt-2">
             <p className="text-foreground/85">Kód je veřejně na GitHubu. Kdo chce, může si ho vzít a upravit podle sebe. Návod je u něj.</p>
@@ -28,7 +29,7 @@ export default async function Home() {
       </div>
       <div className="min-w-0 self-center">
         <section aria-labelledby="kanaly">
-          <h2 id="kanaly" className="mb-3 text-xl font-semibold">Kanály</h2>
+          <h2 id="kanaly" className="mb-3 flex items-center gap-3 text-xl font-semibold">Kanály <LiveCount /></h2>
           <ChannelList take={3} />
         </section>
         <ConnectForm admin={admin} />

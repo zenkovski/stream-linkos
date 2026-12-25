@@ -21,6 +21,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-live: var(--live);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -101,6 +102,7 @@
 
 :root {
   --radius: 0.75rem;
+  --live: #2fd35f; /* the stream is on, green in every look */
   --card-foreground: var(--foreground);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
@@ -149,6 +151,10 @@
   to {
     stroke-dashoffset: -10;
   }
+}
+
+[data-theme="bila"] {
+  --live: #15803d;
 }
 
 /* Shaders: dimmed so white text stays readable on it, faded out under the menu and at the bottom. */
@@ -221,8 +227,16 @@ nav.glass {
   padding-block: 28px;
   border-bottom: 1px solid var(--border);
   mask-image: linear-gradient(to right, transparent, #000 6%, #000 94%, transparent);
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+.strip.dragging,
+.strip.dragging a {
+  cursor: grabbing;
 }
 .strip > ul {
+  will-change: transform;
   display: flex;
   flex: none;
   gap: 16px;
@@ -231,7 +245,7 @@ nav.glass {
   .strip > ul {
     animation: strip var(--time) linear infinite;
   }
-  .strip:is(:hover, :focus-within) > ul {
+  .strip:has(:focus-visible) > ul {
     animation-play-state: paused;
   }
 }

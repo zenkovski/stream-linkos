@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  redirects: async () => [{ source: "/c/:slug/divocaci", destination: "/c/:slug/chat", permanent: false }], // old address
   serverExternalPackages: ["undici"],
   poweredByHeader: false,
   headers: async () => [
