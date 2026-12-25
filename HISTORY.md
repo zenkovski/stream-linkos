@@ -1,27 +1,26 @@
-# Jak to vznikalo
+# How it was made
 
-Co se kdy změnilo a proč. O tom, co appka umí, rozhoduju já. Kód píše Claude Code.
+What changed and why. I decide what the app does. Claude Code writes the code. [Česky](HISTORY.cs.md)
 
-## 24. 12. 2026: první verze
-- **Nápad.** Chat posílá na streamu odkazy pořád dokola. Streamer je nestíhá otevírat a za chvíli jsou pryč.
-- **Připojení ke Kicku.** První pokus četl chat neoficiální cestou. Kick ji zablokoval a jeho podmínky ji zakazují. Neobcházel jsem to a přešel jsem na oficiální API s podepsanými zprávami.
-- **Méně dat.** První verze ukládala i text zpráv. Než šla appka ven, texty zmizely a zůstaly jen počty. Jména se po streamu mažou.
-- **Vlastní server.** Appka běží v Dockeru, s pevným stropem paměti a výkonu, aby nebrzdila nic vedle.
-- **Hlasy.** Skript si mohl vymýšlet cookies a hlasovat donekonečna. Cookie je teď podepsaná.
+## 24 December 2026: first version
+- **The idea.** A stream chat posts links all the time. The streamer has no time to open them, and soon they are gone.
+- **Connecting to Kick.** The first try read the chat in an unofficial way. Kick blocked it and its terms forbid it. I did not work around that. I moved to the official API with signed messages.
+- **Less data.** The first version also stored the text of messages. Before the app went public, the texts were removed and only counts stayed. Names are deleted after the stream.
+- **Own server.** The app runs in Docker with a fixed limit on memory and CPU, so it cannot slow down anything next to it.
+- **Votes.** A script could make up cookies and vote forever. The cookie is now signed.
 
-## 24. 12. 2026: kontrola bezpečnosti
-- Jedna schválně rozbitá stránka v chatu dokázala zaseknout celý server. Čtení náhledů je teď rychlé i u ní.
-- Zprávy z Kicku mají strop podle skutečné velikosti, ne podle toho, co o sobě tvrdí.
-- Web posílá bezpečnostní hlavičky.
+## 24 December 2026: security review
+- One page, broken on purpose and posted in the chat, could freeze the whole server. Reading previews is now fast even for such a page.
+- Messages from Kick are limited by their real size, not by the size they claim to have.
+- The site sends security headers.
 
-## 24. a 25. 12. 2026: skutečný chat
-Se skutečnými kanály se ukázalo, co chybí:
-- **Náhledy.** Některé weby server nepustí. Karta má aspoň ikonu, název a adresu. Imgur se načte přímo v prohlížeči diváka, ale až po souhlasu.
-- **Boti.** Zprávy známých botů se nepočítají a jejich stará data se smazala.
-- **Žebříček chatu.** Řadí se rovnou v prohlížeči. Stará adresa a starý příkaz pořád fungují.
-- **Nápady a správa.** Kdokoli může poslat nápad. Správce má jednu stránku, kterou nikdo jiný nevidí.
-- **Návštěvnost bez cookies.** Neukládá se IP adresa a po 90 dnech se data smažou.
+## 24 and 25 December 2026: a real chat
+Real channels showed what was missing:
+- **Previews.** Some sites block the server. The card then shows at least an icon, a name and the address. Imgur loads directly in the viewer's browser, but only after consent.
+- **Bots.** Messages of known bots are not counted, and their old data was deleted.
+- **Chat ranking.** It is sorted right in the browser. The old address and the old command still work.
+- **Ideas and admin.** Anyone can send an idea. The admin has one page that nobody else can see.
+- **Visits without cookies.** No IP address is stored, and the data is deleted after 90 days.
 
-## Co ještě není
-- Okénko do OBS a souhrn po streamu.
-- Obrázky v README ukazují starší logo.
+## Not done yet
+- A small window for OBS and a summary after the stream.

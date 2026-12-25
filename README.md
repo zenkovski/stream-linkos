@@ -1,70 +1,84 @@
 # Stream Linkos
 
-Odkazy z Kick chatu jako karty na jednom místě. K tomu žebříček lidí, kteří v chatu píšou nejvíc.
+[![tests](https://github.com/zenkovski/stream-linkos/actions/workflows/tests.yml/badge.svg)](https://github.com/zenkovski/stream-linkos/actions/workflows/tests.yml)
 
-Živá verze: https://stream-linkos.fun
+Viewers of a live stream post links in the chat all the time, and a minute later the links are gone. Stream Linkos turns the links from a [Kick](https://kick.com) chat into cards on one page, live. It also ranks the people who write the most.
 
-Neoficiální projekt. Nepatří Kicku.
+**Live: [stream-linkos.fun](https://stream-linkos.fun)**. The site is in Czech, because I made it for Czech and Slovak streamers and their chats. This page and the code are in English. [Česky](README.cs.md)
 
-![Odkazy z chatu jako karty](docs/odkazy.jpg)
+This is an unofficial project. It does not belong to Kick.
 
-![Žebříček chatu se stupni vítězů](docs/divocaci.jpg)
+![Links from the chat shown as cards with previews and votes](docs/odkazy.jpg)
 
-![Úvodní stránka se seznamem kanálů](docs/uvod.jpg)
+![Chat ranking with a podium](docs/chateri.jpg)
 
-Lidé na obrázcích jsou vymyšlení.
+The people in the pictures are made up.
 
-## Rozjet na svém počítači
-Potřebuješ [Docker](https://www.docker.com/).
+## What it does
+- **Cards from links.** Each link gets a preview, votes and a count of how many times people sent it.
+- **A queue for the streamer.** The streamer opens a private link and plays the cards with the best votes first. Viewers see the queue but cannot change it.
+- **Chat ranking.** Most messages, most repeats, most emoji, most votes.
+- **Ideas and requests.** Anyone can suggest a channel or a feature. The admin approves or rejects it on one page.
 
-1. Stáhni projekt a otevři jeho složku v terminálu.
-2. Zkopíruj `.env.example` do `.env`. Pro první vyzkoušení nech hodnoty prázdné.
-3. Spusť `docker compose up -d --build`.
-4. Otevři http://localhost:3000 a přidej kanál.
+## How it works
+```mermaid
+flowchart LR
+    A[Kick chat] -->|signed webhook| B[Check the signature<br>and the limits]
+    B --> C[Find links,<br>count messages]
+    C --> D[(SQLite)]
+    C --> E[Read the preview<br>of the page]
+    E --> D
+    D --> F[Cards and ranking<br>in the browser, live]
+```
 
-Bez klíčů se odkazy přidávají ručně. Ukázková data: `docker compose exec linkdrop npm run demo`, potom otevři `/c/_ukazka`.
+Built with Next.js, TypeScript, Prisma with SQLite, and Docker. It uses only the official Kick API.
 
-## Připojit živý chat
-Každý používá vlastní klíče. Nikdy je nedávej na GitHub, patří jen do `.env`.
+## Decisions worth a look
+- **Message text is never stored.** The app keeps only counts. It deletes names, cards and pictures half an hour after the stream ends, and names after 24 hours at the latest. Anyone who writes `!nesleduj` ("do not follow") in the chat is deleted and no longer tracked.
+- **A link from a chat is hostile input.** The server opens pages that strangers send, so it limits the size and the time, and it skips known dangerous sites.
+- **Spam limits.** One person can add at most 5 links in 10 minutes, and the same link only once. A whole channel can get 40 new cards in 10 minutes.
+- **Votes without accounts.** The voting cookie is signed, so a script cannot make up new voters.
 
-1. Dej appku na server s veřejnou https adresou. Kick neumí poslat zprávy na localhost.
-2. Založ si Kick App na https://kick.com/settings/developer. Potřebuje práva číst kanál a odebírat události.
-3. V Kick App zapni webhooky a vyplň adresu `https://tvoje-adresa/api/kick/webhook`.
-4. V `.env` vyplň `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` a `ADMIN_PASSWORD`. Heslo si vymysli dlouhé.
-5. Spusť znovu `docker compose up -d`.
-6. Přihlas se na `/admin`. Jméno může být jakékoli, heslo je `ADMIN_PASSWORD`.
-7. Na stránce kanálu zapni chat.
+The story with the wrong turns is in [HISTORY.md](HISTORY.md).
 
-## Přidat streamera
-Přihlášený správce přidá kanál na úvodní stránce nebo na stránce Kanály. Ostatní ho tam můžou jen navrhnout. Návrhy pak správce vidí na stránce Kanály a schválí je, nebo zamítne.
+## Run it on your computer
+You need [Docker](https://www.docker.com/).
 
-## Fronta na stream
-Správce zkopíruje na stránce `/sprava` v části Kanály „Odkaz pro streamera“ a pošle ho streamerovi. Kdo ho otevře, má režim streamera. U karet pak vidí tlačítko Fronta a nahoře Pustit další. První jde karta s nejlepším hodnocením. Diváci frontu vidí, ale nemění ji.
+1. Download the project and open its folder in a terminal.
+2. Copy `.env.example` to `.env`. For a first try, leave the values empty.
+3. Run `docker compose up -d --build`.
+4. Open http://localhost:3000 and add a channel.
 
-## Nastavení v `.env`
-| Název | K čemu je |
+Without keys you add links by hand. For sample data, run `docker compose exec linkdrop npm run demo` and open `/c/_ukazka`.
+
+## Connect a live chat
+Use your own keys. Never put them on GitHub, they belong only in `.env`.
+
+1. Put the app on a server with a public https address. Kick cannot send messages to localhost.
+2. Create a Kick App at https://kick.com/settings/developer. It needs permission to read the channel and to subscribe to events.
+3. Turn on webhooks in the Kick App and enter `https://your-address/api/kick/webhook`.
+4. Fill in `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` and a long `ADMIN_PASSWORD` in `.env`.
+5. Run `docker compose up -d` again.
+6. Sign in at `/admin`. The name can be anything, the password is `ADMIN_PASSWORD`.
+7. Turn the chat on, on the page of the channel.
+
+Put your own proxy in front of the app and let it overwrite the `X-Forwarded-For` header. Without it the limits cannot tell visitors apart.
+
+## Settings in `.env`
+| Name | What it is for |
 |---|---|
-| `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | klíče tvojí Kick App |
-| `ADMIN_PASSWORD` | heslo správce, na internetu povinné |
-| `CONTACT_NAME`, `CONTACT_EMAIL` | kontakt na stránkách Proč a Soukromí |
-| `SUPPORT_URL` | srdíčko a tlačítko na podporu |
-| `GITHUB_URL` | tlačítko GitHub |
+| `KICK_CLIENT_ID`, `KICK_CLIENT_SECRET` | keys of your Kick App |
+| `ADMIN_PASSWORD` | admin password, required on the internet |
+| `CONTACT_NAME`, `CONTACT_EMAIL` | contact on the About and Privacy pages |
+| `SUPPORT_URL` | the heart and the support button |
+| `GITHUB_URL` | the GitHub button |
 
-## Soukromí
-Appka sbírá data jen během streamu. Text zpráv neukládá, jen počty. Jména, karty a obrázky smaže půl hodiny po konci streamu, jména nejpozději do 24 hodin. Kdo v chatu napíše `!nesleduj`, toho smaže a dál nesleduje. Za svou kopii a její data odpovídáš ty.
+You are responsible for your own copy and its data. The page `app/proc` is about the author, so rewrite it.
 
-## Ochrana proti spamu
-Z chatu bere od jednoho člověka nejvýš 5 odkazů za 10 minut a stejný odkaz jen jednou. Celý kanál může mít 40 nových karet za 10 minut. Známé nebezpečné weby přeskočí. Hlasy, návrhy a přihlášení mají limit na jednu adresu. Před appku dej vlastní proxy, která přepíše hlavičku `X-Forwarded-For`, jinak limity nepoznají návštěvníky od sebe.
+## Development
+Copy `.env.example` to `.env`, then run `npm install` and `npm run dev`. Checks: `npm test`, `npm run typecheck`, `npm run lint`. GitHub runs them and a full build on every push.
 
-Stránka `app/proc` je o autorovi. Ve své kopii si ji přepiš.
-
-## Vývoj
-Zkopíruj `.env.example` do `.env`, potom `npm install` a `npm run dev`. Kontroly: `npm test`, `npm run typecheck`, `npm run lint`.
-
-Docker a vývoj používají stejný port, nespouštěj je naráz.
-
-## Jak to vznikalo
-Příběh a rozhodnutí jsou v [HISTORY.md](HISTORY.md).
+Docker and development use the same port, so do not run them together.
 
 ## Licence
-MIT, viz [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE). I decide what the app does. Claude Code writes the code.
