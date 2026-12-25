@@ -5,8 +5,8 @@ export async function Visits() {
   const rows = await db.visit.findMany({ include: { channel: { select: { slug: true } } }, orderBy: [{ day: "desc" }, { people: "desc" }], take: 60 });
   const days = [...new Set(rows.map((r) => r.day))].slice(0, 14);
   return (
-    <section aria-labelledby="navstevnost" className="mt-6">
-      <h2 id="navstevnost" className="mb-3 text-xl font-semibold">Návštěvnost</h2>
+    <section aria-labelledby="navstevnost">
+      <h2 id="navstevnost" className="mb-3 text-xl font-semibold">Lidé na kanálech</h2>
       <div className="max-h-80 overflow-auto rounded-xl border bg-card">
         <table className="w-full text-left text-sm">
           <thead className="border-b text-muted-foreground">

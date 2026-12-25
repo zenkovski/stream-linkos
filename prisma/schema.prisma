@@ -125,3 +125,33 @@ model Visit {
 
   @@id([channelId, day])
 }
+
+// What a visitor wants to have in the app. Only the text, not who wrote it.
+model Idea {
+  id        String   @id @default(cuid())
+  text      String
+  createdAt DateTime @default(now())
+}
+
+// One visit of the web, for the admin. No name and no address. Deleted after 90 days.
+model SiteVisit {
+  id      String   @id
+  at      DateTime
+  source  String // "Google", "discord", "Přímo"
+  entry   String // the first page
+  device  String
+  country String // "CZ", or "" when unknown
+  pages   Int
+  seconds Int // only while the page was on the screen
+
+  @@index([at])
+}
+
+model PageStat {
+  day     String
+  page    String
+  views   Int    @default(0)
+  seconds Int    @default(0)
+
+  @@id([day, page])
+}

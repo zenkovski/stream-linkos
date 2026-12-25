@@ -11,7 +11,7 @@ const LINK = "inline-flex min-h-10 items-center gap-2 hover:text-foreground";
 
 const COLUMNS = [
   { name: "Web", links: [["/", "Domů"], ["/kanaly", "Kanály"], ["/jak-to-funguje", "Jak to funguje"]] },
-  { name: "Pomoc", links: [["/proc", "Proč a kontakt"], ["/proc", "Nahlásit kartu"], ["/kanaly", "Navrhnout streamera"], ["/soukromi", "Soukromí a cookies"]] },
+  { name: "Pomoc", links: [["/proc", "Proč a kontakt"], ["/proc", "Nahlásit kartu"], ["/navrhy", "Navrhnout vylepšení"], ["/navrhy", "Navrhnout streamera"], ["/soukromi", "Soukromí a cookies"]] },
 ];
 
 export async function SiteFooter() {

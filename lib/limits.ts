@@ -28,13 +28,13 @@ export function limiter(max: number, ms: number) {
 
 /** A new secret each day. After midnight nobody can connect two visits. */
 const daily = { day: "", key: randomBytes(32), seen: new Set<string>() };
-export function dailyVisitor(slug: string, place: string): { day: string; isNew: boolean } {
+export function dailyVisitor(slug: string, place: string): { day: string; id: string; isNew: boolean } {
   const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Prague" });
   if (daily.day !== day) Object.assign(daily, { day, key: randomBytes(32), seen: new Set<string>() });
   const id = createHmac("sha256", daily.key).update(`${slug}:${place}`).digest("base64url").slice(0, 16);
   const isNew = !daily.seen.has(id) && daily.seen.size < 200_000;
   if (isNew) daily.seen.add(id);
-  return { day, isNew };
+  return { day, id, isNew };
 }
 
 /** The body as text, or null when it is bigger than `max` bytes. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleQuestionMark, Heart, House, LayoutGrid, Lightbulb, Palette, Users } from "lucide-react";
+import { CircleQuestionMark, Heart, House, Info, LayoutGrid, Lightbulb, Palette, Settings, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { DropDown } from "@/components/drop-down";
@@ -13,12 +13,14 @@ const PAGES = [
   { href: "/", label: "Domů", Icon: House },
   { href: "/kanaly", label: "Kanály", Icon: Users },
   { href: "/jak-to-funguje", label: "Jak to funguje", Icon: CircleQuestionMark },
-  { href: "/proc", label: "Proč", Icon: Lightbulb },
+  { href: "/proc", label: "Proč", Icon: Info },
+  { href: "/navrhy", label: "Nápady", Icon: Lightbulb },
 ];
 const OUT = { target: "_blank", rel: "noopener noreferrer" };
 
 /** Floating glass menu. A phone has only the logo and a grid button with everything else. GitHub and heart show only when their address is set. */
-export function NavPill({ github, support }: { github: string | null; support: string | null }) {
+export function NavPill({ github, support, waiting }: { github: string | null; support: string | null; waiting: number | null }) {
+  const pages = waiting === null ? PAGES : [...PAGES, { href: "/sprava", label: `Správa${waiting ? ` (${waiting})` : ""}`, Icon: Settings }];
   const url = usePathname();
   const path = url.startsWith("/c/") ? "/kanaly" : url; // a channel page belongs to Kanály
   const { list, drop, flow, follow } = useFlow(path);
@@ -31,28 +33,28 @@ export function NavPill({ github, support }: { github: string | null; support: s
         <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
           <Logo className="size-8" />
         </span>
-        <span className="md:max-lg:hidden">Stream Linkos</span>
+        <span className="md:max-xl:hidden">Stream Linkos</span>
       </Link>
 
       <div ref={list} className="relative hidden md:flex" onPointerLeave={() => flow()}>
         <span ref={drop} aria-hidden className="drop" />
-        {PAGES.map((t) => (
+        {pages.map((t) => (
           <Link
             key={t.href}
             href={t.href}
             aria-current={path === t.href ? "page" : undefined}
             onPointerEnter={follow}
-            className={`relative flex h-11 items-center rounded-full px-4 font-medium whitespace-nowrap transition-colors ${path === t.href ? "" : "text-foreground/85 hover:text-foreground"}`}
+            className={`relative flex h-11 items-center rounded-full px-3 font-medium whitespace-nowrap lg:px-4 transition-colors ${path === t.href ? "" : "text-foreground/85 hover:text-foreground"}`}
           >
             {t.label}
           </Link>
         ))}
-        <DropDown label="Vzhled" className="relative ml-3 shrink-0" onPointerEnter={follow} button={<><Palette className="size-5" /> Vzhled</>} panel="mt-4 w-72">
+        <DropDown label="Vzhled" className="relative ml-3 shrink-0" onPointerEnter={follow} button={<><Palette className="size-5" /> <span className="max-lg:hidden">Vzhled</span></>} panel="mt-4 w-72">
           <LookOptions />
         </DropDown>
         {github && (
-          <a href={github} {...OUT} onPointerEnter={follow} className={side}>
-            <GithubIcon /> GitHub
+          <a href={github} {...OUT} aria-label="GitHub" onPointerEnter={follow} className={side}>
+            <GithubIcon /> <span className="max-xl:hidden">GitHub</span>
           </a>
         )}
         {support && (
@@ -64,7 +66,7 @@ export function NavPill({ github, support }: { github: string | null; support: s
 
       <DropDown label="Menu" className="md:hidden" button={<LayoutGrid className="size-6" />} panel="top-full mt-2 max-h-[calc(100svh-6rem)] w-full overflow-y-auto">
         <div className="mb-4 grid grid-cols-2 gap-2">
-          {PAGES.map(({ href, label, Icon }) => (
+          {pages.map(({ href, label, Icon }) => (
             <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={`${tile} ${path === href ? "border-primary/60 bg-primary/15" : "bg-card"}`}>
               <Icon aria-hidden className="size-6 text-primary" /> {label}
             </Link>

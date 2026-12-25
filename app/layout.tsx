@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Bricolage_Grotesque, Onest } from "next/font/google";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
+import { Track } from "@/components/track";
 import { LOOK_SCRIPT } from "@/lib/look";
 import "./globals.css";
 
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteNav />
         {children}
         <SiteFooter />
+        <Track />
       </body>
     </html>
   );

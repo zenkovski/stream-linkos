@@ -10,6 +10,7 @@ import { fetchPreview, iconOf, saveThumb, siteBanner, titleFromUrl } from "./pre
 import { isDangerous } from "./safe-domain";
 import { limiter } from "./limits";
 import { safeFetch } from "./safe-fetch";
+import { cleanOldVisits } from "./site-stats";
 import type { ChatStatus } from "./types";
 import { watching } from "./visits";
 
@@ -146,7 +147,7 @@ export async function receiveChat(messageId: string, m: ChatMessage) {
 
 /** Called once at server start. */
 export async function resume() {
-  const clean = () => void cleanOldData().catch((e) => console.error("[clean]", e));
+  const clean = () => void Promise.all([cleanOldData(), cleanOldVisits()]).catch((e) => console.error("[clean]", e));
   clean();
   setInterval(clean, 600_000);
 

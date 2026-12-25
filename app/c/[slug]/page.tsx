@@ -15,5 +15,5 @@ export default async function LinksPage({ params }: { params: Promise<{ slug: st
   if (!channel) notFound();
   const demo = slug === DEMO_SLUG;
   const [admin, streamer, initial] = await Promise.all([isAdmin(), isStreamer(slug), readVoter().then((v) => loadFeed(channel.id, v))]);
-  return <Feed key={slug} slug={slug} streamerName={demo ? "streamer" : slug} canAdd={!demo && admin} isStreamer={streamer} initial={initial} />;
+  return <Feed key={slug} slug={slug} streamerName={demo ? "streamer" : slug} canAdd={!demo && admin} isStreamer={streamer && !admin} initial={initial} />;
 }

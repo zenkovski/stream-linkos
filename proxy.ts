@@ -3,7 +3,7 @@ import { ADMIN_COOKIE, adminToken, checkAdmin, same } from "@/lib/admin";
 import { clientIp, limiter, placeOf } from "@/lib/limits";
 
 const guesses = limiter(10, 900_000); // wrong passwords from one place in 15 minutes
-const PUBLIC_WRITE = /^\/api\/(kick\/webhook|requests|channels\/[^/]+\/(boar-vote|streamer)|links\/[^/]+\/(vote|seen|queue))\/?$/;
+const PUBLIC_WRITE = /^\/api\/(kick\/webhook|requests|ideas|visit|channels\/[^/]+\/(boar-vote|streamer)|links\/[^/]+\/(vote|seen|queue))\/?$/;
 
 /** Everybody can look and vote. The "seen" and "queue" routes check the streamer cookie themselves. Only the admin can change things. Log in at /admin. */
 export function proxy(req: NextRequest) {
@@ -12,7 +12,7 @@ export function proxy(req: NextRequest) {
 
   if (pathname === "/admin") {
     const proto = req.headers.get("x-forwarded-proto") ?? "http";
-    const home = NextResponse.redirect(`${proto}://${req.headers.get("host")}/`, 303);
+    const home = NextResponse.redirect(`${proto}://${req.headers.get("host")}/sprava`, 303);
     if (!password) return home;
     if (req.headers.has("authorization") && guesses(placeOf(clientIp(req)))) return new NextResponse("Moc pokusů. Zkus to za 15 minut.", { status: 429 });
     const given = Buffer.from((req.headers.get("authorization") ?? "").replace(/^Basic /, ""), "base64").toString();

@@ -11,8 +11,7 @@ export function ChannelRequests({ slugs }: { slugs: string[] }) {
   const [error, setError] = useState("");
   const run = (job: Promise<unknown>) => job.then(() => (setError(""), router.refresh()), (e: Error) => setError(e.message));
   return (
-    <section aria-labelledby="navrhy" className="mt-6">
-      <h2 id="navrhy" className="mb-3 text-xl font-semibold">Návrhy od lidí</h2>
+    <>
       {error && <p role="alert" className="mb-2 text-sm text-destructive">{error}</p>}
       <ul className="divide-y rounded-xl border bg-card">
         {slugs.map((s) => (
@@ -23,6 +22,6 @@ export function ChannelRequests({ slugs }: { slugs: string[] }) {
           </li>
         ))}
       </ul>
-    </section>
+    </>
   );
 }
