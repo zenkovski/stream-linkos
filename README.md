@@ -1,6 +1,6 @@
 # Stream Linkos
 
-Odkazy z Kick chatu jako karty na jednom místě. K tomu žebříček divočáků, tedy lidí, kteří v chatu píšou nejvíc.
+Odkazy z Kick chatu jako karty na jednom místě. K tomu žebříček lidí, kteří v chatu píšou nejvíc.
 
 Živá verze: https://stream-linkos.fun
 
@@ -8,7 +8,7 @@ Neoficiální projekt. Nepatří Kicku.
 
 ![Odkazy z chatu jako karty](docs/odkazy.jpg)
 
-![Žebříček divočáků se stupni vítězů](docs/divocaci.jpg)
+![Žebříček chatu se stupni vítězů](docs/divocaci.jpg)
 
 ![Úvodní stránka se seznamem kanálů](docs/uvod.jpg)
 
@@ -39,7 +39,7 @@ Každý používá vlastní klíče. Nikdy je nedávej na GitHub, patří jen do
 Přihlášený správce přidá kanál na úvodní stránce nebo na stránce Kanály. Ostatní ho tam můžou jen navrhnout. Návrhy pak správce vidí na stránce Kanály a schválí je, nebo zamítne.
 
 ## Fronta na stream
-Správce zkopíruje na stránce kanálu tlačítko „Odkaz pro …“ a pošle ho streamerovi. Kdo ho otevře, má režim streamera. U karet pak vidí tlačítko Fronta a nahoře Pustit další. První jde karta s nejlepším hodnocením. Diváci frontu vidí, ale nemění ji.
+Správce zkopíruje na stránce `/sprava` v části Kanály „Odkaz pro streamera“ a pošle ho streamerovi. Kdo ho otevře, má režim streamera. U karet pak vidí tlačítko Fronta a nahoře Pustit další. První jde karta s nejlepším hodnocením. Diváci frontu vidí, ale nemění ji.
 
 ## Nastavení v `.env`
 | Název | K čemu je |
@@ -62,6 +62,9 @@ Stránka `app/proc` je o autorovi. Ve své kopii si ji přepiš.
 Zkopíruj `.env.example` do `.env`, potom `npm install` a `npm run dev`. Kontroly: `npm test`, `npm run typecheck`, `npm run lint`.
 
 Docker a vývoj používají stejný port, nespouštěj je naráz.
+
+## Jak to vznikalo
+Příběh a rozhodnutí jsou v [HISTORY.md](HISTORY.md).
 
 ## Licence
 MIT, viz [LICENSE](LICENSE).

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Backdrop } from "@/components/backdrop";
+import { ClaudeIcon } from "@/components/claude-icon";
 import { GithubIcon } from "@/components/github-icon";
 import { Lava } from "@/components/lava";
 import { Hub } from "@/components/hub";
@@ -15,6 +16,10 @@ const STEPS = [
   ["Spočítáme zprávu", "Počet, opakování a emoji. Text zahodíme."],
   ["Uvidíš výsledek", "Karta a žebříček se změní samy."],
 ];
+
+const BOX = "flex flex-col rounded-3xl border bg-card p-6 sm:p-10";
+const TITLE = "text-3xl font-extrabold tracking-tight sm:text-4xl";
+const TEXT = "mt-3 max-w-xl text-lg text-muted-foreground";
 
 export default function HowItWorks() {
   const github = process.env.GITHUB_URL?.startsWith("https://") ? process.env.GITHUB_URL : null;
@@ -43,17 +48,32 @@ export default function HowItWorks() {
         Z čeho je to <span className="text-primary">postavené</span>
       </h2>
       <Hub />
-      {github && (
-        <section className="mt-24 flex flex-col items-center text-center">
-          <h2 className="text-4xl font-extrabold tracking-tight sm:text-5xl">
-            Projekt je <span className="text-primary">open source</span>
+      <div className={`mt-24 grid gap-3 ${github ? "lg:grid-cols-2" : ""}`}>
+        <section className={BOX}>
+          <h2 className={TITLE}>
+            Je to postavené s <span className="text-primary">AI</span>?
           </h2>
-          <p className="mt-4 max-w-xl text-lg text-muted-foreground">Celý kód je veřejný. Můžeš se podívat, jak to funguje, nebo si appku rozjet u sebe.</p>
-          <a href={github} target="_blank" rel="noopener noreferrer" className="mt-8 inline-flex h-13 items-center gap-2.5 rounded-full bg-primary px-6 text-lg font-semibold text-primary-foreground transition-opacity hover:opacity-90">
-            <GithubIcon /> Kód na GitHubu
-          </a>
+          <p className="mt-5 flex items-center gap-2.5 text-xl font-semibold">
+            <ClaudeIcon className="size-6 shrink-0" /> Ano, s Claude Opus 5.6
+          </p>
+          <p className={TEXT}>Člověk je dnes hlavně orchestrátor. Určuje směr, skládá věci dohromady a hlídá výsledek.</p>
+          <p className={TEXT}>Doba se mění. AI píše kvalitní kód mnohonásobně rychleji než člověk a časy, kdy z ní padaly samé paskvily, jsou pryč.</p>
         </section>
-      )}
+        {github && (
+          <section className={BOX}>
+            <h2 className={TITLE}>
+              Projekt je <span className="text-primary">open source</span>
+            </h2>
+            <p className="mt-5 flex items-center gap-2.5 text-xl font-semibold">
+              <GithubIcon className="size-6 shrink-0" /> Celý kód je veřejný
+            </p>
+            <p className={TEXT}>Můžeš se podívat, jak to funguje, nebo si appku rozjet u sebe. Návod je u kódu.</p>
+            <a href={github} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex h-12 w-fit items-center rounded-full bg-primary px-6 font-semibold text-primary-foreground transition-opacity hover:opacity-90 lg:mt-auto">
+              Otevřít na GitHubu
+            </a>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bot, Box, Database, Layers, MessageSquare, Palette, Radio, Server, ShieldCheck, TestTube, Zap } from "lucide-react";
+import { Box, Database, Layers, MessageSquare, Palette, Radio, Server, ShieldCheck, TestTube, Zap } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "@/components/logo";
 
@@ -58,9 +58,6 @@ export function Hub() {
           <p className="text-muted-foreground">{PARTS[on][3]}</p>
         </div>
       </div>
-      <p className="mt-6 flex items-center gap-2 text-sm text-muted-foreground">
-        <Bot className="size-4 text-primary" /> Postaveno s Claude Code.
-      </p>
     </div>
   );
 }
